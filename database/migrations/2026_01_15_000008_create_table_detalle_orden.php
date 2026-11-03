@@ -12,12 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('detalle_orden', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('producto_id')
-                ->constrained()
+            $table->increments('id');
+            $table->unsignedInteger('producto_id');
+            $table->foreign('producto_id')->references('id')->on('productos')
                 ->cascadeOnDelete();
-            $table->foreignId('pedido_id')
-                ->constrained()
+            $table->unsignedInteger('pedido_id');
+            $table->foreign('pedido_id')->references('id')->on('pedidos')
                 ->cascadeOnDelete();
             $table->integer('cantidad')->default(1);
             $table->decimal('precio_unitario', 10, 2)->default(0);

@@ -33,6 +33,37 @@ window.confirmarEliminacion = function (entity, id, nombre) {
         });
     };
 
+    document.addEventListener("click", function (event) {
+        if (!(event.target instanceof Element)) return;
+
+        const deleteButton = event.target.closest("[data-delete-entity]");
+        if (deleteButton) {
+            window.confirmarEliminacion(
+                deleteButton.dataset.deleteEntity,
+                deleteButton.dataset.deleteId,
+                deleteButton.dataset.deleteName,
+            );
+            return;
+        }
+
+        const pdfButton = event.target.closest("[data-generate-pdf]");
+        if (pdfButton) {
+            window.generarPDF(
+                pdfButton.dataset.generatePdf,
+                pdfButton.dataset.generateId,
+            );
+            return;
+        }
+
+        const image = event.target.closest("[data-preview-image]");
+        if (image) {
+            window.verImagenGrande(
+                image.dataset.previewImage,
+                image.dataset.previewName,
+            );
+        }
+    });
+
     if (window.AppUtils) return run();
 
     // Cargar utils.js y luego ejecutar

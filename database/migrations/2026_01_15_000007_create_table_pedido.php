@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('pedidos', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('cliente_id')
-                ->constrained()
+            $table->increments('id');
+            $table->unsignedInteger('cliente_id');
+            $table->foreign('cliente_id')->references('id')->on('clientes')
                 ->cascadeOnDelete();
             $table->text('notas_adicionales')->nullable();
             $table->timestamp('fecha_pedido')->useCurrent();

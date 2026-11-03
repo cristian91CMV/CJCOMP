@@ -13,12 +13,12 @@ return new class extends Migration
     {
         
         Schema::create('productos', function (Blueprint $table) {
-            $table->id();
+            $table->increments('id');
             $table->string('sku')->unique();
             $table->string('imagen')->nullable();
             $table->string('nombre');
             $table->text('descripcion')->nullable();
-            $table->string('marca');
+            $table->string('marca')->nullable();
             $table->string('modelo');
             $table->decimal('precio', 10, 2)->default(0);
             $table->decimal('costo_pmp', 10, 2)->default(0);

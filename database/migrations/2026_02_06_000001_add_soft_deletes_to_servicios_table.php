@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('servicios', function (Blueprint $table) {
             $table->softDeletes();
-            $table->unsignedBigInteger('deleted_by_admin_id')->nullable()->after('fecha_finalizacion');
+            $table->unsignedInteger('deleted_by_admin_id')->nullable()->after('fecha_finalizacion');
         });
     }
 

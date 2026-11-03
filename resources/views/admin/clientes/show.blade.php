@@ -50,14 +50,14 @@
                             <li class="nav-item">
                                 <a class="nav-link" id="servicios-tab" data-toggle="tab" href="#servicios" role="tab"
                                     aria-controls="servicios" aria-selected="false">Servicios
-                                    <span class="badge badge-info ml-2">{{ $cliente->servicios->count() }}</span>
+                                    <span class="badge badge-info ml-2">{{ $cliente->servicios_count }}</span>
                                 </a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link" id="compras-tab" data-toggle="tab" href="#compras" role="tab"
                                     aria-controls="compras" aria-selected="false">Compras
                                     <span
-                                        class="badge badge-secondary ml-2">{{ $cliente->cliente->pedidos->count() ?? 0 }}</span>
+                                        class="badge badge-secondary ml-2">{{ $cliente->cliente->pedidos_count ?? 0 }}</span>
                                 </a>
                             </li>
                         </ul>
@@ -114,7 +114,7 @@
                                                 <label class="text-muted small text-uppercase font-weight-bold">Servicios
                                                     Totales</label>
                                                 <p class="h4 text-info font-weight-bold">
-                                                    {{ $cliente->servicios->count() }}
+                                                    {{ $cliente->servicios_count }}
                                                 </p>
                                             </div>
 
@@ -145,125 +145,14 @@
                             <div class="tab-pane fade" id="servicios" role="tabpanel" aria-labelledby="servicios-tab">
 
                                 <h5 class="mb-3">Historial de Servicios</h5>
-
-                                @if ($cliente->servicios->isEmpty())
-                                    <p class="text-muted">Este cliente no tiene servicios registrados.</p>
-                                @else
-                                    <div class="table-responsive">
-                                        <table class="table table-hover bg-white">
-                                            <thead class="thead-dark">
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Servicio</th>
-                                                    <th>Fecha agendada</th>
-                                                    <th>Costo</th>
-                                                    <th>Estado</th>
-                                                    <th class="text-center">Acciones</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach ($cliente->servicios as $servicio)
-                                                    <tr>
-                                                        <td>{{ $servicio->id }}</td>
-                                                        <td>{{ $servicio->nombre_servicio }}</td>
-                                                        <td>{{ $servicio->fecha_agendada ? $servicio->fecha_agendada->format('d/m/Y') : '-' }}
-                                                        </td>
-                                                        <td>{{ $servicio->costo_servicio ? 'Bs ' . number_format($servicio->costo_servicio, 2) : '-' }}
-                                                        </td>
-                                                        <td>
-                                                            @php
-                                                                $estado = $servicio->estado;
-                                                                $badge = 'secondary';
-                                                                if (in_array($estado, ['pendiente'])) {
-                                                                    $badge = 'warning';
-                                                                }
-                                                                if (in_array($estado, ['iniciado'])) {
-                                                                    $badge = 'info';
-                                                                }
-                                                                if (in_array($estado, ['en_progreso'])) {
-                                                                    $badge = 'primary';
-                                                                }
-                                                                if (in_array($estado, ['finalizado', 'completado'])) {
-                                                                    $badge = 'success';
-                                                                }
-                                                                if (in_array($estado, ['cancelado', 'rechazado'])) {
-                                                                    $badge = 'danger';
-                                                                }
-                                                            @endphp
-                                                            <span
-                                                                class="badge badge-{{ $badge }} text-capitalize">{{ str_replace('_', ' ', $estado) }}</span>
-                                                        </td>
-                                                        <td class="text-center">
-                                                            <a href="{{ route('admin.servicios.show', $servicio->id) }}"
-                                                                class="btn btn-sm btn-outline-info">Ver</a>
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                @endif
+                                <livewire:admin.client-service-table :user-id="$cliente->id" />
 
                             </div>
 
                             <div class="tab-pane fade" id="compras" role="tabpanel" aria-labelledby="compras-tab">
 
                                 <h5 class="mb-3">Compras / Pedidos</h5>
-
-                                @if (!$cliente->cliente || $cliente->cliente->pedidos->isEmpty())
-                                    <p class="text-muted">Este cliente no tiene compras registradas.</p>
-                                @else
-                                    <div class="table-responsive">
-                                        <table class="table table-hover">
-                                            <thead>
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Fecha</th>
-                                                    <th>Total</th>
-                                                    <th>Estado</th>
-                                                    <th class="text-center">Acciones</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach ($cliente->cliente->pedidos as $pedido)
-                                                    <tr>
-                                                        <td>{{ $pedido->id }}</td>
-                                                        <td>{{ $pedido->fecha_pedido ? $pedido->fecha_pedido->format('d/m/Y H:i') : '-' }}
-                                                        </td>
-                                                        <td>{{ $pedido->total ? 'S/ ' . number_format($pedido->total, 2) : '-' }}
-                                                        </td>
-                                                        <td>
-                                                            @php
-                                                                $estado = $pedido->estado;
-                                                                $badge = 'secondary';
-                                                                if (in_array($estado, ['pendiente'])) {
-                                                                    $badge = 'warning';
-                                                                }
-                                                                if (in_array($estado, ['confirmado', 'procesando'])) {
-                                                                    $badge = 'info';
-                                                                }
-                                                                if (in_array($estado, ['enviado'])) {
-                                                                    $badge = 'primary';
-                                                                }
-                                                                if (in_array($estado, ['entregado', 'completado'])) {
-                                                                    $badge = 'success';
-                                                                }
-                                                                if (in_array($estado, ['cancelado', 'rechazado'])) {
-                                                                    $badge = 'danger';
-                                                                }
-                                                            @endphp
-                                                            <span
-                                                                class="badge badge-{{ $badge }} text-capitalize">{{ str_replace('_', ' ', $estado) }}</span>
-                                                        </td>
-                                                        <td class="text-center">
-                                                            <a href="#" class="btn btn-sm btn-outline-info">Ver</a>
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                @endif
+                                <livewire:admin.client-order-table :user-id="$cliente->id" />
 
                             </div>
 

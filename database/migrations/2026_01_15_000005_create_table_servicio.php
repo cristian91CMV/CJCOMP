@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('servicios', function (Blueprint $table) {
-            $table->id();
+            $table->increments('id');
             $table->string('nombre_servicio');
             $table->text('descripcion')->nullable();
             $table->enum('estado', [
@@ -23,8 +23,8 @@ return new class extends Migration
             ])->default('pendiente');
             $table->date('fecha_agendada');
             $table->decimal('costo_servicio', 10, 2)->default(0);
-            $table->foreignId('cliente_id')
-                ->constrained('clientes')
+            $table->unsignedInteger('cliente_id');
+            $table->foreign('cliente_id')->references('id')->on('clientes')
                 ->cascadeOnDelete();
             $table->timestamps();
         });
@@ -35,6 +35,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('table_servicio');
+        Schema::dropIfExists('servicios');
     }
 };

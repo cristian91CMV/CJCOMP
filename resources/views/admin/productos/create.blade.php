@@ -198,10 +198,10 @@
                                 <div class="col-12 col-md-4">
                                     <div class="form-group">
                                         <label class="font-weight-bold">
-                                            <i class="bi bi-image text-info mr-1"></i>Imagen del Producto
+                                            <i class="bi bi-image text-info mr-1"></i>Imágenes del Producto
                                         </label>
                                         <div class="custom-file mb-3">
-                                            <input type="file" name="imagen" id="imagen-producto"
+                                            <input type="file" name="imagenes[]" multiple id="imagen-producto"
                                                 class="custom-file-input" accept="image/jpeg,image/png,image/jpg">
                                             <label class="custom-file-label" for="imagen-producto">Seleccionar
                                                 archivo...</label>

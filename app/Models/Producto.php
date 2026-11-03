@@ -9,7 +9,6 @@ class Producto extends Model
 {
     protected $fillable = [
         'sku',
-        'imagen',
         'nombre',
         'descripcion',
         'marca',
@@ -22,6 +21,26 @@ class Producto extends Model
         'punto_reorden',
         'categoria_abc'
     ];
+
+    public function imagenes(): HasMany
+    {
+        return $this->hasMany(ProductoImagen::class)->orderBy('orden')->orderBy('id');
+    }
+
+    public function detallesCompra(): HasMany
+    {
+        return $this->hasMany(DetalleCompra::class);
+    }
+
+    public function detallesVenta(): HasMany
+    {
+        return $this->hasMany(DetalleVenta::class);
+    }
+
+    public function getImagenAttribute(): ?string
+    {
+        return $this->imagenes->first()?->ruta;
+    }
 
     public function items(): HasMany
     {

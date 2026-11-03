@@ -202,7 +202,7 @@
                                 <div class="col-md-4">
                                     <div class="form-group">
                                         <label class="font-weight-bold">
-                                            <i class="bi bi-image text-info mr-1"></i>Imagen del Producto
+                                            <i class="bi bi-image text-info mr-1"></i>Imágenes del Producto
                                         </label>
 
                                         <!-- Imagen actual -->
@@ -223,14 +223,13 @@
 
                                         <!-- Input para nueva imagen -->
                                         <div class="custom-file mb-3">
-                                            <input type="file" name="imagen" id="editar-imagen-producto"
+                                            <input type="file" name="imagenes[]" multiple id="editar-imagen-producto"
                                                 class="custom-file-input" accept="image/jpeg,image/png,image/jpg">
-                                            <label class="custom-file-label" for="editar-imagen-producto">Cambiar
-                                                imagen...</label>
+                                            <label class="custom-file-label" for="editar-imagen-producto">Agregar
+                                                imágenes...</label>
                                             <small class="form-text text-muted d-block">
                                                 <i class="bi bi-info-circle mr-1"></i>
-                                                Formatos: JPG, JPEG, PNG. Máx 2MB. Deja vacío para mantener la imagen
-                                                actual.
+                                                Formatos: JPG, JPEG, PNG. Máx. 2MB por imagen, hasta 10 por envío. Las nuevas imágenes se añaden a la galería.
                                             </small>
                                         </div>
                                     </div>

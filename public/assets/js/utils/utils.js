@@ -20,48 +20,6 @@ window.AppUtils = (function () {
         animationsInjected = true;
     }
 
-    // Default DataTable settings
-    function dataTableDefaults() {
-        return {
-            language: {
-                url: "//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json",
-                search: "_INPUT_",
-            },
-            autoWidth: false,
-            responsive: false,
-            scrollX: true,
-            pagingType: "full_numbers",
-            pageLength: 10,
-        };
-    }
-
-    // Initialize DataTable with merged defaults
-    function initDataTable(selector, opts) {
-        const defaults = dataTableDefaults();
-        const config = Object.assign({}, defaults, opts || {});
-        const $el = $(selector);
-        if (!$el.length) return null;
-        const dt = $el.DataTable(config);
-
-        // common UI tweaks
-        $(`${selector}_filter`).addClass("text-right");
-        $(`${selector}_filter input`)
-            .addClass("form-control form-control-sm")
-            .css({ borderRadius: "20px" });
-        $(`${selector}_length select`).addClass("form-control form-control-sm");
-
-        // inject animations helper
-        injectAnimations();
-        $(`${selector} .dataTables_wrapper tbody tr`).each(function (index) {
-            $(this).css(
-                "animation",
-                "fadeIn 0.3s ease-in-out " + index * 0.05 + "s both",
-            );
-        });
-
-        return dt;
-    }
-
     // Image preview helper
     function previewImage(input, previewImg, opts) {
         const inputEl =
@@ -203,8 +161,6 @@ window.AppUtils = (function () {
 
     return {
         injectAnimations,
-        dataTableDefaults,
-        initDataTable,
         previewImage,
         showLoading,
         closeLoading,

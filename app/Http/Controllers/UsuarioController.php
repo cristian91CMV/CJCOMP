@@ -16,17 +16,7 @@ class UsuarioController extends Controller
      */
     public function index()
     {
-        $usuarios = User::with('roles')
-            ->where('id', '!=', auth()->id())
-            ->whereHas('roles', function ($query) {
-                $query->where('name', 'admin');
-            })
-            ->orderBy('id', 'desc')
-            ->get();
-
-        $roles = Role::all();
-
-        return view('admin.usuarios.index', compact('usuarios', 'roles'));
+        return view('admin.usuarios.index');
     }
 
     /**

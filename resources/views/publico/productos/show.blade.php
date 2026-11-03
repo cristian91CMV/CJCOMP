@@ -57,14 +57,14 @@
 
                             <!-- Miniaturas (Simuladas si solo hay una) -->
                             <div class="d-flex gap-2 justify-content-center mt-4">
-                                @if ($producto->imagen)
-                                    <div class="thumb-item active border rounded-lg p-1 cursor-pointer"
-                                        onclick="changeImage(this, '{{ asset('storage/' . $producto->imagen) }}')">
-                                        <img src="{{ asset('storage/' . $producto->imagen) }}" class="img-fluid rounded"
+                                @foreach ($producto->imagenes as $imagen)
+                                    <button type="button" class="thumb-item border rounded-lg p-1 {{ $loop->first ? 'active' : '' }}"
+                                        data-src="{{ asset('storage/' . $imagen->ruta) }}" onclick="changeImage(this, this.dataset.src)">
+                                        <img src="{{ asset('storage/' . $imagen->ruta) }}" class="img-fluid rounded"
+                                            alt="{{ $producto->nombre }} - imagen {{ $loop->iteration }}"
                                             style="width: 60px; height: 60px; object-fit: cover;">
-                                    </div>
-                                @endif
-                                {{-- Aquí irían más imágenes de la galería si existieran en el modelo --}}
+                                    </button>
+                                @endforeach
                             </div>
                         </div>
                     </div>

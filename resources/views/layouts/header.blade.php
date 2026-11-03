@@ -86,11 +86,30 @@
                         @endauth
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link py-2 py-md-1" href="{{ route('public.productos') }}"> <i
-                                class="bi bi-box-seam"></i>
-                            <span class="d-md-inline"> Productos</span></a>
-                    </li>
+                    @hasrole('admin')
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle py-2 py-md-1" href="#" data-toggle="dropdown"
+                                role="button" aria-haspopup="true" aria-expanded="false">
+                                <i class="bi bi-box-seam"></i>
+                                <span class="d-md-inline"> Productos</span>
+                            </a>
+                            <div class="dropdown-menu shadow">
+                                <a class="dropdown-item" href="{{ route('admin.productos.catalogo') }}">
+                                    <i class="bi bi-grid"></i> Catálogo
+                                </a>
+                                <a class="dropdown-item" href="{{ route('admin.productos.index') }}">
+                                    <i class="bi bi-list-ul"></i> Lista de productos
+                                </a>
+                            </div>
+                        </li>
+                    @else
+                        <li class="nav-item">
+                            <a class="nav-link py-2 py-md-1" href="{{ route('public.productos') }}">
+                                <i class="bi bi-box-seam"></i>
+                                <span class="d-md-inline"> Productos</span>
+                            </a>
+                        </li>
+                    @endhasrole
                     @hasrole('admin')
                         <li class="nav-item">
                             <a class="nav-link py-2 py-md-1" href="{{ route('admin.analitycs') }}"> <i

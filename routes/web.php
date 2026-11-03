@@ -125,6 +125,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // ========================================
     // PRODUCTOS - RUTAS COMPLETAS
     // ========================================
+    Route::get('/productos/catalogo', [ProductoController::class, 'catalogo'])->name('productos.catalogo');
     Route::get('/productos', [ProductoController::class, 'index'])->name('productos.index');
     Route::get('/productos/create', [ProductoController::class, 'create'])->name('productos.create');
     Route::post('/productos', [ProductoController::class, 'store'])->name('productos.store');

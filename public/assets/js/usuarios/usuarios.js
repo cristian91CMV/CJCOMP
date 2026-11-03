@@ -1,37 +1,53 @@
-function initUsuariosTable() {
-    const opts = {
-        language: {
-            searchPlaceholder: "Buscar usuarios...",
-            lengthMenu: "Mostrar _MENU_ registros",
-            info: "Mostrando _START_ a _END_ de _TOTAL_ usuarios",
-            infoEmpty: "No hay usuarios disponibles",
-            infoFiltered: "(filtrado de _MAX_ usuarios totales)",
-            zeroRecords: "No se encontraron usuarios",
-            emptyTable: "No hay usuarios registrados en el sistema",
-            paginate: {
-                first: '<i class="bi bi-chevron-double-left"></i>',
-                last: '<i class="bi bi-chevron-double-right"></i>',
-                next: '<i class="bi bi-chevron-right"></i>',
-                previous: '<i class="bi bi-chevron-left"></i>',
-            },
+const roleColors = {
+    admin: "#17a2b8",
+    cliente: "#28a745",
+};
+const defaultRoleColor = "#6c757d";
+
+$(document).on("change", ".role-select", function () {
+    const selectEl = this;
+    const url = selectEl.dataset.url;
+    const role = selectEl.value;
+    selectEl.style.backgroundColor = roleColors[role] || defaultRoleColor;
+
+    fetch(url, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-TOKEN": document
+                .querySelector('meta[name="csrf-token"]')
+                .getAttribute("content"),
+            Accept: "application/json",
         },
-        columnDefs: [
-            { orderable: false, targets: [5] },
-            { searchable: false, targets: [5] },
-            { className: "text-center", targets: [0, 5] },
-        ],
-        order: [[0, "desc"]],
-        lengthMenu: [
-            [5, 10, 25, 50, -1],
-            [5, 10, 25, 50, "Todos"],
-        ],
-        dom: '<"row"<"col-6"l><"col-6 d-flex justify-content-end"f>><"row mt-3"<"col-sm-12"tr>><"row mt-3"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-    };
-
-    return AppUtils.initDataTable("#tablaUsuarios", opts);
-}
-
-// Inicializar al cargar
-$(document).ready(function () {
-    if ($("#tablaUsuarios").length) initUsuariosTable();
+        body: JSON.stringify({ rol: role }),
+    })
+        .then((response) => response.json())
+        .then((data) => {
+            if (data.success) {
+                Swal.fire({
+                    icon: "success",
+                    title: "¡Rol actualizado!",
+                    text: data.message,
+                    showConfirmButton: false,
+                    timer: 1500,
+                    timerProgressBar: true,
+                });
+            } else {
+                Swal.fire({
+                    icon: "error",
+                    title: "Error",
+                    text: data.error || "No se pudo cambiar el rol",
+                });
+                location.reload();
+            }
+        })
+        .catch((error) => {
+            console.error("Error:", error);
+            Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: "Error de conexión",
+            });
+            location.reload();
+        });
 });

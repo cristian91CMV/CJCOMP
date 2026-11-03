@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <title>Reporte Servicio #{{ $servicio->id }}</title>
     <style>
+
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
 
         body {
@@ -19,6 +20,7 @@
         .page {
             padding: 40px;
         }
+
 
         /* Encabezado: Avatar izquierda, Logo derecha */
         .header-table {
@@ -55,20 +57,19 @@
 
         /* Card Oscura (Estilo de tu sistema) */
         .card-dark {
-            background-color: #0f172a;
-            color: #ffffff;
+            background-color: #ffffff;
+            color: #000000;
             border-radius: 20px;
             padding: 30px;
             margin-top: 10px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
         }
 
         .text-cyan {
-            color: #22d3ee;
+            color: #000000;
         }
 
         .badge-status {
-            background-color: #22d3ee;
+            background-color: #22ee55;
             color: #0f172a;
             padding: 4px 12px;
             border-radius: 50px;
@@ -146,7 +147,7 @@
         <table class="header-table">
             <tr>
                 <td width="110">
-                    <img src="{{ $servicio->cliente->user->avatar_url }}" alt="Avatar" class="avatar">
+                    <img src="{{ $servicio->cliente->user->avatar_url }}" alt="Avatar" class="avatar ">
                 </td>
                 <td class="client-data">
                     <span class="info-label" style="color:#0f172a">PROPIETARIO DEL EQUIPO</span>
@@ -159,7 +160,7 @@
                 </td>
                 <td align="right">
                     <img src="{{ public_path('assets/img/misc/Cheddar Gothic Serif.png') }}"
-                        class="logo-empresa rounded-circle" alt="CJ COMP">
+                        class="logo-empresa " alt="CJ COMP">
                 </td>
             </tr>
         </table>

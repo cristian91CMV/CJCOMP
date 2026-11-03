@@ -12,6 +12,7 @@
         "laravel/tinker": "^2.10.1",
         "laravel/ui": "^4.6",
         "laraveles/spanish": "^1.5",
+        "rappasoft/laravel-livewire-tables": "^3.10",
         "spatie/laravel-pdf": "^1.9",
         "spatie/laravel-permission": "^6.24",
         "sweetalert2/laravel": "^1.3"

@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('evidencias', function (Blueprint $table) {
-            $table->id();
+            $table->increments('id');
 
-            $table->foreignId('servicio_id')
-                ->constrained()
+            $table->unsignedInteger('servicio_id');
+            $table->foreign('servicio_id')->references('id')->on('servicios')
                 ->cascadeOnDelete();
 
             $table->string('archivo_ruta');

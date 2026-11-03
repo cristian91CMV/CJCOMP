@@ -59,68 +59,8 @@
                     </div>
 
                     <div class="card-body p-0">
-                        <div class="table-responsive p-4">
-                            <table id="tablaClientes" class="table table-hover mb-0" style="width:100%">
-                                <thead class="thead-dark">
-                                    <tr>
-                                        <th class="px-3">ID</th>
-                                        <th>Avatar</th>
-                                        <th>Nombre Completo</th>
-                                        <th>Correo</th>
-                                        <th>Teléfono</th>
-                                        <th>Servicios</th>
-                                        <th class="text-center">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody style="background-color: #e0f2fe;">
-                                    @foreach ($clientes as $cliente)
-                                        <tr style="background-color: #e0f2fe;">
-                                            <td class="px-3 align-middle text-dark font-weight-bold">{{ $cliente->id }}
-                                            </td>
-                                            <td class="align-middle text-center">
-                                                <img src="{{ $cliente->avatar_url }}" alt="Avatar" class="rounded-circle"
-                                                    style="width: 40px; height: 40px; object-fit: cover;">
-                                            </td>
-                                            <td class="align-middle">
-                                                <strong class="text-dark">
-                                                    {{ $cliente->cliente->nombre ?? $cliente->name }}
-                                                    {{ $cliente->cliente->apellido_paterno ?? '' }}
-                                                    {{ $cliente->cliente->apellido_materno ?? '' }}
-                                                </strong>
-                                            </td>
-                                            <td class="align-middle text-dark">
-                                                {{ $cliente->email }}
-                                            </td>
-                                            <td class="align-middle text-dark">
-                                                {{ $cliente->cliente->telefono ?? '—' }}
-                                            </td>
-                                            <td class="align-middle text-center">
-                                                <span
-                                                    class="badge badge-info badge-pill px-3 py-2 text-white font-weight-bold">
-                                                    {{ $cliente->servicios_count }}
-                                                </span>
-                                            </td>
-                                            <td class="text-center align-middle">
-                                                <div class="btn-group" role="group">
-                                                    <a href="{{ route('admin.clientes.show', $cliente) }}"
-                                                        class="btn btn-sm btn-outline-info border-0" title="Ver detalle">
-                                                        <i class="bi bi-eye"></i>
-                                                    </a>
-                                                    <a href="{{ route('admin.clientes.edit', $cliente) }}"
-                                                        class="btn btn-sm btn-outline-warning border-0" title="Editar">
-                                                        <i class="bi bi-pencil-square"></i>
-                                                    </a>
-                                                    <button type="button" class="btn btn-sm btn-outline-danger border-0"
-                                                        onclick="confirmarEliminacion('clientes', {{ $cliente->id }}, '{{ $cliente->cliente->nombre ?? $cliente->name }}')"
-                                                        title="Eliminar">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <div class="p-4">
+                            <livewire:admin.client-table />
                         </div>
                     </div>
                 </div>

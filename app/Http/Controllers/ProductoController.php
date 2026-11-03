@@ -6,6 +6,7 @@ use App\Models\Producto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 
 class ProductoController extends Controller
@@ -15,17 +16,27 @@ class ProductoController extends Controller
      */
     public function index()
     {
+        if (auth()->check() && auth()->user()->hasRole('admin')) {
+            return view('admin.productos.index');
+        }
+
         $productos = [];
 
         try {
-            $productos = Producto::all();
+            $productos = Producto::with('imagenes')->get();
         } catch (\Exception $e) {
             // Tabla no existe aún, se ignora
         }
 
-        if (auth()->check() && auth()->user()->hasRole('admin')) {
-            return view('admin.productos.index', compact('productos'));
-        }
+        return view('publico.productos.catalogo', compact('productos'));
+    }
+
+    /**
+     * Mostrar el catálogo público al administrador.
+     */
+    public function catalogo()
+    {
+        $productos = Producto::with('imagenes')->get();
 
         return view('publico.productos.catalogo', compact('productos'));
     }
@@ -54,7 +65,8 @@ class ProductoController extends Controller
             'stock_seguridad' => 'nullable|integer|min:0',
             'punto_reorden'   => 'nullable|integer|min:0',
             'categoria_abc'   => 'nullable|string|max:1|in:A,B,C,a,b,c',
-            'imagen'          => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'imagenes'        => 'nullable|array|max:10',
+            'imagenes.*'      => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         $producto = new Producto();
@@ -67,16 +79,9 @@ class ProductoController extends Controller
         $producto->stock_fisico = $request->stock_fisico;
         $producto->stock_seguridad = $request->stock_seguridad ?? 0;
         $producto->punto_reorden = $request->punto_reorden ?? 0;
-        $producto->categoria_abc = strtoupper($request->categoria_abc);
+        $producto->categoria_abc = ($request->categoria_abc ? strtoupper($request->categoria_abc) : null);
 
-        if ($request->hasFile('imagen')) {
-            $file = $request->file('imagen');
-            $nombreImagen = Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('productos', $nombreImagen, 'public');
-            $producto->imagen = 'productos/' . $nombreImagen;
-        }
-
-        $producto->save();
+        $this->guardarProducto($request, $producto);
 
         return redirect()->route('admin.productos.index')->with('success', 'Producto creado correctamente.');
     }
@@ -117,7 +122,8 @@ class ProductoController extends Controller
             'stock_seguridad' => 'nullable|integer|min:0',
             'punto_reorden'   => 'nullable|integer|min:0',
             'categoria_abc'   => 'nullable|string|max:1|in:A,B,C,a,b,c',
-            'imagen'          => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'imagenes'        => 'nullable|array|max:10',
+            'imagenes.*'      => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         $producto->sku = $request->sku;
@@ -129,20 +135,9 @@ class ProductoController extends Controller
         $producto->stock_fisico = $request->stock_fisico;
         $producto->stock_seguridad = $request->stock_seguridad ?? 0;
         $producto->punto_reorden = $request->punto_reorden ?? 0;
-        $producto->categoria_abc = strtoupper($request->categoria_abc);
+        $producto->categoria_abc = ($request->categoria_abc ? strtoupper($request->categoria_abc) : null);
 
-        if ($request->hasFile('imagen')) {
-            if ($producto->imagen) {
-                Storage::disk('public')->delete($producto->imagen);
-            }
-
-            $file = $request->file('imagen');
-            $nombreImagen = Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('productos', $nombreImagen, 'public');
-            $producto->imagen = 'productos/' . $nombreImagen;
-        }
-
-        $producto->save();
+        $this->guardarProducto($request, $producto);
 
         return redirect()->route('admin.productos.index')->with('success', 'Producto actualizado correctamente.');
     }
@@ -180,12 +175,35 @@ class ProductoController extends Controller
     public function destroy(Producto $producto)
 
     {
-        if ($producto->imagen) {
-            Storage::disk('public')->delete($producto->imagen);
+        if ($producto->detallesCompra()->exists() || $producto->detallesVenta()->exists()) {
+            return back()->withErrors(['error' => 'El producto tiene compras o ventas registradas y no se puede eliminar.']);
         }
-
+        $rutas = $producto->imagenes()->pluck('ruta')->all();
         $producto->delete();
+        Storage::disk('public')->delete($rutas);
 
         return redirect()->route('admin.productos.index')->with('success', 'Producto eliminado correctamente.');
+    }
+    /** Guardar los datos y añadir imágenes; eliminar archivos nuevos si falla la operación. */
+    private function guardarProducto(Request $request, Producto $producto): void
+    {
+        $rutas = [];
+        try {
+            DB::transaction(function () use ($request, $producto, &$rutas) {
+                $producto->save();
+                $orden = ($producto->imagenes()->max('orden') ?? -1) + 1;
+                foreach ($request->file('imagenes', []) as $file) {
+                    $ruta = $file->store('productos', 'public');
+                    if ($ruta === false) {
+                        throw new \RuntimeException('No se pudo guardar la imagen.');
+                    }
+                    $rutas[] = $ruta;
+                    $producto->imagenes()->create(['ruta' => $ruta, 'orden' => $orden++]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($rutas);
+            throw $exception;
+        }
     }
 }

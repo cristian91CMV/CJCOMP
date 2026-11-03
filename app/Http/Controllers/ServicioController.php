@@ -20,10 +20,7 @@ class ServicioController extends Controller
      */
     public function index()
     {
-        // Cargar servicios con relación de cliente y su usuario
-        $servicios = Servicio::with('cliente.user')->orderBy('id', 'desc')->get();
-
-        return view('admin.servicios.index', compact('servicios'));
+        return view('admin.servicios.index');
     }
 
     /**

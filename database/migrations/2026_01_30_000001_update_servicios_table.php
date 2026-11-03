@@ -23,7 +23,10 @@ return new class extends Migration
         });
 
         // Modificar enum (MySQL). Si usas otra DB adapta la sentencia.
-        DB::statement("ALTER TABLE servicios MODIFY estado ENUM('pendiente','iniciado','en_progreso','completado','finalizado') NOT NULL DEFAULT 'pendiente'");
+        Schema::table('servicios', function (Blueprint $table) {
+            $table->enum('estado', ['pendiente', 'iniciado', 'en_progreso', 'completado', 'finalizado'])
+                ->default('pendiente')->change();
+        });
     }
 
     /**
@@ -32,7 +35,13 @@ return new class extends Migration
     public function down(): void
     {
         // Revertir enum y eliminar columnas
-        DB::statement("ALTER TABLE servicios MODIFY estado ENUM('pendiente','iniciado','en_progreso','completado') NOT NULL DEFAULT 'pendiente'");
+        if (DB::table('servicios')->where('estado', 'finalizado')->exists()) {
+            throw new RuntimeException('Existen servicios finalizados; no se puede retirar este estado.');
+        }
+        Schema::table('servicios', function (Blueprint $table) {
+            $table->enum('estado', ['pendiente', 'iniciado', 'en_progreso', 'completado'])
+                ->default('pendiente')->change();
+        });
 
         Schema::table('servicios', function (Blueprint $table) {
             if (Schema::hasColumn('servicios', 'fecha_finalizacion')) {

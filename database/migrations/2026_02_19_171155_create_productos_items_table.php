@@ -12,8 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('productos_items', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('producto_id')->constrained('productos')->onDelete('cascade');
+            $table->increments('id');
+            $table->unsignedInteger('producto_id');
+            $table->foreign('producto_id')->references('id')->on('productos')->onDelete('cascade');
             $table->string('numero_serie')->unique();
             $table->enum('estado', ['disponible', 'vendido', 'rma'])->default('disponible');
             $table->text('nota')->nullable();

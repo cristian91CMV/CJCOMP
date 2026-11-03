@@ -1,51 +1,3 @@
-// Separación: configuración DataTable
-function initClientesTable() {
-    const opts = {
-        language: {
-            searchPlaceholder: "Buscar clientes...",
-            lengthMenu: "Mostrar _MENU_ registros",
-            info: "Mostrando _START_ a _END_ de _TOTAL_ clientes",
-            paginate: {
-                next: '<i class="bi bi-chevron-right"></i>',
-                previous: '<i class="bi bi-chevron-left"></i>',
-            },
-        },
-        columnDefs: [
-            { orderable: false, searchable: false, targets: [1, 6] },
-            { className: "text-center", targets: [0, 1, 6] },
-        ],
-        order: [[0, "desc"]],
-        dom: '<"row"<"col-6"l><"col-6 d-flex justify-content-end"f>><"row"<"col-12"B>><"row mt-3"<"col-12"tr>><"row mt-3"<"col-md-5"i><"col-md-7"p>>',
-        buttons: [
-            {
-                extend: "excelHtml5",
-                text: '<i class="bi bi-file-earmark-excel"></i> Excel',
-                className: "btn btn-success btn-sm mr-2",
-                exportOptions: { columns: [0, 2, 3, 4, 5] },
-            },
-            {
-                extend: "pdfHtml5",
-                text: '<i class="bi bi-file-earmark-pdf"></i> PDF',
-                className: "btn btn-danger btn-sm mr-2",
-                orientation: "landscape",
-                pageSize: "A4",
-                exportOptions: { columns: [0, 2, 3, 4, 5] },
-            },
-            {
-                extend: "print",
-                text: '<i class="bi bi-printer"></i> Imprimir',
-                className: "btn btn-secondary btn-sm",
-                exportOptions: { columns: [0, 2, 3, 4, 5] },
-            },
-        ],
-        drawCallback: function () {
-            $('[data-toggle="tooltip"]').tooltip();
-        },
-    };
-
-    return AppUtils.initDataTable("#tablaClientes", opts);
-}
-
 window.verificarPassword = function (evt) {
     const password = document.getElementById("confirm_password_input").value;
     const errorDiv = document.getElementById("error-password");
@@ -100,9 +52,6 @@ window.verificarPassword = function (evt) {
 };
 
 $(document).ready(function () {
-    // Inicializar DataTable (configuración separada)
-    if ($("#tablaClientes").length) initClientesTable();
-
     // Previews de avatar usando AppUtils
     AppUtils.previewImage("imagen", "preview-imagen", {
         containerId: "preview-imagen",

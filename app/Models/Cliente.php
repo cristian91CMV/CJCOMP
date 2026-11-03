@@ -30,6 +30,11 @@ class Cliente extends Model
         return $this->hasMany(Pedido::class);
     }
 
+    public function ventas(): HasMany
+    {
+        return $this->hasMany(Venta::class);
+    }
+
     public function servicios(): HasMany
     {
         return $this->hasMany(Servicio::class);

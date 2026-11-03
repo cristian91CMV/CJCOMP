@@ -19,14 +19,7 @@ class ClienteController extends Controller
      */
     public function index()
     {
-
-        $clientes = User::role('cliente')
-            ->with('cliente')
-            ->withCount('servicios')
-            ->orderBy('id', 'desc')
-            ->get();
-
-        return view('admin.clientes.index', compact('clientes'));
+        return view('admin.clientes.index');
     }
 
     /**
@@ -104,8 +97,9 @@ class ClienteController extends Controller
      */
     public function show(User $cliente)
     {
-        // Cargar relación cliente, sus pedidos y servicios del usuario
-        $cliente->load('cliente.pedidos', 'servicios');
+        $cliente->load([
+            'cliente' => fn ($query) => $query->withCount('pedidos'),
+        ])->loadCount('servicios');
 
         return view('admin.clientes.show', compact('cliente'));
     }
