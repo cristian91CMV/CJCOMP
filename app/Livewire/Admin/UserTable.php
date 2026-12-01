@@ -8,6 +8,7 @@ use Spatie\Permission\Models\Role;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filters\DateFilter;
+use Rappasoft\LaravelLivewireTables\Views\Filters\SelectFilter;
 
 class UserTable extends DataTableComponent
 {
@@ -32,8 +33,7 @@ class UserTable extends DataTableComponent
 
         return User::query()
             ->with('roles')
-            ->where('id', '!=', auth()->id())
-            ->role('admin');
+            ->where('id', '!=', auth()->id());
     }
 
     public function columns(): array
@@ -41,7 +41,12 @@ class UserTable extends DataTableComponent
         $roles = Role::query()
             ->orderBy('name')
             ->pluck('name')
-            ->mapWithKeys(fn (string $name) => [$name => ucfirst($name)])
+            ->mapWithKeys(fn (string $name) => [$name => match ($name) {
+                'admin' => 'Administrador',
+                'tecnico' => 'Técnico',
+                'cliente' => 'Cliente',
+                default => ucfirst($name),
+            }])
             ->all();
 
         return [
@@ -66,6 +71,14 @@ class UserTable extends DataTableComponent
     public function filters(): array
     {
         return [
+            SelectFilter::make('Rol', 'rol')
+                ->setFirstOption('Todos')
+                ->options([
+                    'admin' => 'Administrador',
+                    'tecnico' => 'Técnico',
+                    'cliente' => 'Cliente',
+                ])
+                ->filter(fn (Builder $builder, string $value) => $builder->role($value)),
             DateFilter::make('Fecha de creación', 'created_at')
                 ->filter(fn (Builder $builder, string $value) => $builder->whereDate('created_at', $value)),
         ];

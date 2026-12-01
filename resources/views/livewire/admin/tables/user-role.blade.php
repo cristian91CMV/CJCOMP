@@ -2,6 +2,7 @@
     $selectedRole = $row->roles->first()?->name;
     $backgroundColor = match ($selectedRole) {
         'admin' => '#17a2b8',
+        'tecnico' => '#6f42c1',
         'cliente' => '#28a745',
         default => '#6c757d',
     };

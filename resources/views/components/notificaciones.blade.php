@@ -40,9 +40,10 @@
         position: fixed;
         top: 100px;
         /* Bajado un poco para que no lo tape el header sticky */
-        right: 20px;
+        right: clamp(8px, 2vw, 20px);
         z-index: 10000;
         pointer-events: none;
+        width: min(400px, calc(100vw - 32px));
         /* Permite hacer click a lo que hay detrás si no hay alerta */
     }
 
@@ -51,8 +52,9 @@
         /* Reactiva clicks para la alerta */
         background: #0f172a;
         color: white;
-        min-width: 320px;
-        max-width: 400px;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
         border-radius: 15px;
         margin-bottom: 10px;
         backdrop-filter: blur(10px);

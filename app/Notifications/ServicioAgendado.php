@@ -46,10 +46,15 @@ class ServicioAgendado extends Notification
 
     public function toArray($notifiable)
     {
+        $url = '/admin/servicios';
+        if ($notifiable->hasRole('tecnico')) {
+            $url = '/tecnico/servicios/'.$this->servicio->id;
+        }
+
         return [
             'mensaje' => 'El cliente ' . ($this->servicio->cliente->nombre ?? 'Cliente') .
                 ' ha agendado un servicio: ' . $this->servicio->nombre_servicio,
-            'url' => '/admin/servicios',
+            'url' => $url,
             'servicio_id' => $this->servicio->id,
         ];
     }

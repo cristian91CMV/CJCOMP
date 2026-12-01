@@ -1,0 +1,81 @@
+FUENTES Y LICENCIAS DE LAS IMAGENES DE PRODUCTOS DE PRUEBA
+
+Los PNG de esta carpeta son copias locales de fotografias de producto. Las fuentes se consultaron el 30 de noviembre de 2026. Las imagenes JPG y WebP se decodificaron y guardaron como PNG real. No se generan imagenes ni se requieren enlaces externos al ejecutar el seeder.
+
+Archivo: laptop-ideapad-slim-3.png
+Producto: Lenovo IdeaPad Slim 3
+Fuente: https://comfy.ua/noutbuk-lenovo-ideapad-slim-3-15iru10-83kd0015ra-luna-grey.html
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: laptop-aspire-5.png
+Producto: Acer Aspire 5
+Fuente: https://gearvn.com/products/laptop-acer-aspire-5-a515-58m-79r7
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: monitor-samsung-24.png
+Producto: Monitor Samsung de 24 pulgadas
+Fuente: https://www.fravega.com/p/monitor-24-samsung-lf24t350fhlczb-50040463/
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: cpu-ryzen-5-5600g.png
+Producto: AMD Ryzen 5 5600G
+Fuente: https://utopiacomputers.co.uk/blogs/utopia-blogs/a-beginners-guide-to-understanding-cpus-in-gaming-pcs
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: cpu-core-i5-12400.png
+Producto: Intel Core i5-12400
+Fuente: https://morethantech.it/pubblicazioni/589_intel-i5-12400-i5-12500-i7-12700-e-b660-arrivano-sul-mercato
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: ram-kingston-ddr4-8gb.png
+Producto: Kingston DDR4 8 GB
+Fuente: https://tuanphong.vn/ddr4-desktop/ram-ddr4-pc-8gb-kingston-2400mhz
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: ram-corsair-ddr4-16gb.png
+Producto: Corsair Vengeance LPX DDR4 16 GB
+Fuente: https://www.alternate.de/Corsair/DIMM-16-GB-DDR4-2400-Arbeitsspeicher/html/product/1292947
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: ssd-kingston-a400-480gb.png
+Producto: Kingston A400 SATA 480 GB
+Fuente: https://kompline.net/komplektuyuschie-k-pk/nakopiteli-informacii/ssd-diski/nakopitel-ssd-sata-25-480gb-kingston-sa400s37480g
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: ssd-wd-sn770-1tb.png
+Producto: Western Digital Black SN770 NVMe 1 TB
+Fuente: https://www.eltrox.pl/p/50975-dysk-ssd-western-digital-black-sn770-1tb-nvme-m-2-2280
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: hdd-seagate-1tb.png
+Producto: Seagate BarraCuda 1 TB
+Fuente: https://www.psccomputer.com.kh/product/index.php?item=1tb-3-5-sata-3-273&pagename=product_detail
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: keyboard-redragon-k552.png
+Producto: Redragon Kumara K552
+Fuente: https://www.vivadigital.com.co/producto/teclado-mecanico-kumara-k552-redragon-black
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: mouse-logitech-m185.png
+Producto: Logitech M185
+Fuente: https://commons.wikimedia.org/wiki/File:Logitech_M185_mouse_HS05.jpg
+Licencia: CC BY 4.0, Hayden Schiff. Imagen convertida y reducida; se conserva la atribucion.
+Licencia URL: https://creativecommons.org/licenses/by/4.0/
+
+Archivo: psu-corsair-cv650.png
+Producto: Corsair CV650 650 W
+Fuente: https://www.sempretechba.com.br/hardware/fonte/fonte-atx-650w-cv-80-plus-bronze-atx-12v-v2-31-corsair
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Archivo: gpu-asus-rtx-4060.png
+Producto: ASUS Dual GeForce RTX 4060
+Fuente: https://www.asus.com/uk/motherboards-components/graphics-cards/dual/dual-rtx4060-8g/
+Licencia: Pagina oficial del fabricante; no indica una licencia abierta para reutilizar la imagen.
+
+Archivo: motherboard-gigabyte-b550m.png
+Producto: Gigabyte B550M DS3H
+Fuente: https://duonglong.vn/mainboard-gigabyte-b550m-ds3h
+Licencia: La pagina no indica una licencia de reutilizacion.
+
+Las imagenes cuyo permiso de reutilizacion no aparece en la fuente se mantienen como recursos locales del entorno de demostracion. Sus derechos corresponden a sus respectivos titulares; se necesita autorizacion o sustitucion por recursos con licencia abierta antes de redistribuir publicamente esos PNG o el proyecto.

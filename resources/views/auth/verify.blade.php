@@ -9,7 +9,7 @@
     Revisa tu correo para continuar.
 </p>
 
-<form method="POST" action="{{ route('verification.resend') }}" data-aos="fade-up">
+<form method="POST" action="{{ route('verification.send') }}" data-aos="fade-up">
     @csrf
     <button class="btn btn-info btn-block">
         Reenviar verificación

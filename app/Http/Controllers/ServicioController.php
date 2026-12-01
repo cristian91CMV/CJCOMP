@@ -2,21 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Cliente;
 use App\Models\Servicio;
 use App\Models\User;
-use App\Models\Cliente;
-use App\Models\Evidencia;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Spatie\LaravelPdf\Facades\Pdf as LaravelPdf;
-
 
 class ServicioController extends Controller
 {
     /**
-     * Mostrar listado de servicios (solo para admin)
+     * Mostrar el listado compartido de servicios.
      */
     public function index()
     {
@@ -26,8 +23,9 @@ class ServicioController extends Controller
     /**
      * Mostrar formulario de creación
      */
-    public function create()
+    public function create(Request $request)
     {
+        $isTechnician = $request->user()->hasRole('tecnico');
         // Obtener clientes cuyo usuario tenga el rol 'cliente' (evitar listar admins)
         $clientes = Cliente::whereHas('user', function ($q) {
             $q->whereHas('roles', function ($qr) {
@@ -35,7 +33,10 @@ class ServicioController extends Controller
             });
         })->with('user')->orderBy('nombre')->get();
 
-        return view('admin.servicios.create', compact('clientes'));
+        $tecnicos = $isTechnician ? collect() : User::role('tecnico')->orderBy('name')->get();
+        $selectedClienteId = $request->query('cliente_id');
+
+        return view('admin.servicios.create', compact('clientes', 'tecnicos', 'isTechnician', 'selectedClienteId'));
     }
 
     /**
@@ -43,19 +44,56 @@ class ServicioController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->user()->hasRole('tecnico')) {
+            $data = $request->validate([
+                'nombre_servicio' => 'required|string|max:255',
+                'cliente_id' => [
+                    'required',
+                    Rule::exists('clientes', 'id')->where(
+                        fn ($query) => $query->whereIn('user_id', User::role('cliente')->select('id'))
+                    ),
+                ],
+                'descripcion' => 'nullable|string|max:10000',
+                'fecha_agendada' => $this->serviceDateRules(null, 'fecha_agendada'),
+                'fecha_estimada_entrega' => [
+                    ...$this->serviceDateRules(null, 'fecha_estimada_entrega', nullable: true),
+                    'after_or_equal:fecha_agendada',
+                ],
+            ]);
+
+            $servicio = Servicio::create([
+                'nombre_servicio' => $data['nombre_servicio'],
+                'cliente_id' => $data['cliente_id'],
+                'tecnico_id' => $request->user()->id,
+                'descripcion' => $data['descripcion'] ?? null,
+                'estado' => 'pendiente',
+                'fecha_agendada' => $data['fecha_agendada'],
+                'fecha_estimada_entrega' => $data['fecha_estimada_entrega'] ?? null,
+                'costo_servicio' => 0,
+            ]);
+
+            return redirect()->route('tecnico.servicios.show', $servicio)
+                ->with('success', 'Servicio creado y asignado a tu cuenta.');
+        }
+
         $request->validate([
             'nombre_servicio' => 'required|string|max:255',
             'cliente_id' => 'required|exists:clientes,id',
+            'tecnico_id' => ['nullable', 'integer', Rule::in(User::role('tecnico')->pluck('id')->all())],
             'descripcion' => 'nullable|string',
             'estado' => 'required|in:pendiente,iniciado,en_progreso,completado,finalizado',
-            'fecha_agendada' => 'required|date',
-            'fecha_estimada_entrega' => 'nullable|date|after_or_equal:fecha_agendada',
+            'fecha_agendada' => $this->serviceDateRules(null, 'fecha_agendada'),
+            'fecha_estimada_entrega' => [
+                ...$this->serviceDateRules(null, 'fecha_estimada_entrega', nullable: true),
+                'after_or_equal:fecha_agendada',
+            ],
             'costo_servicio' => 'nullable|numeric|min:0',
         ]);
 
         $servicio = Servicio::create([
             'nombre_servicio' => $request->nombre_servicio,
             'cliente_id' => $request->cliente_id,
+            'tecnico_id' => $request->input('tecnico_id'),
             'descripcion' => $request->descripcion,
             'estado' => $request->estado ?? 'pendiente',
             'fecha_agendada' => $request->fecha_agendada,
@@ -72,11 +110,21 @@ class ServicioController extends Controller
      */
     public function show(Servicio $servicio)
     {
-        $servicio->load('cliente.user', 'evidencias');
+        $this->authorizeServiceAccess($servicio);
+        $relations = [
+            'cliente:id,user_id,nombre,apellido_paterno,apellido_materno',
+            'tecnico:id,name',
+            'evidencias',
+            'historial.usuario:id,name',
+        ];
+        if (auth()->user()->hasRole('admin')) {
+            $relations[] = 'cliente.user:id,name,email';
+            $relations[] = 'tecnico:id,name,email';
+        }
+        $servicio->load($relations);
 
         return view('admin.servicios.show', compact('servicio'));
     }
-
 
     /**
      * Generar PDF del servicio (solo cuando esté finalizado)
@@ -86,15 +134,19 @@ class ServicioController extends Controller
     public function pdf(Request $request)
     {
         // Obtener el servicio incluyendo los eliminados (soft deleted)
-        $servicio = Servicio::withTrashed()->findOrFail($request->route('servicio'));
+        $servicio = Servicio::withTrashed()
+            ->with(['cliente.user', 'evidencias'])
+            ->findOrFail($request->route('servicio'));
         $user = auth()->user();
 
         // Validar que el usuario sea admin o propietario del servicio (cliente)
         if ($user->hasRole('admin')) {
             // Admin puede acceder a cualquier servicio
+        } elseif ($user->hasRole('tecnico')) {
+            abort_unless((int) $servicio->tecnico_id === (int) $user->id, 404);
         } elseif ($user->hasRole('cliente')) {
             // Cliente solo puede acceder a sus propios servicios
-            if ($servicio->cliente->user->id !== $user->id) {
+            if (($servicio->cliente->user->id ?? null) !== $user->id) {
                 abort(403, 'No tienes permiso para acceder a este servicio.');
             }
         } else {
@@ -103,11 +155,28 @@ class ServicioController extends Controller
 
         if ($servicio->estado !== 'finalizado') {
             $deletedText = $servicio->trashed() ? ' (Este servicio ha sido eliminado)' : '';
-            return redirect()->back()->with('error', 'El reporte solo puede generarse cuando el servicio está FINALIZADO.' . $deletedText);
+
+            return redirect()->back()->with('error', 'El reporte solo puede generarse cuando el servicio está FINALIZADO.'.$deletedText);
         }
 
-        return LaravelPdf::view('admin.servicios.reports.reporte_servicios', compact('servicio'))
-            ->inline('servicio_' . $servicio->id . '.pdf');
+        $evidenciaImagenes = [];
+        foreach ($servicio->evidencias as $evidencia) {
+            $disk = Storage::disk($evidencia->disco ?: 'public');
+            $path = 'evidencias/'.basename($evidencia->archivo_ruta);
+            if (! $disk->exists($path)) {
+                continue;
+            }
+
+            $mimeType = $disk->mimeType($path);
+            if (! in_array($mimeType, ['image/jpeg', 'image/png'], true)) {
+                continue;
+            }
+
+            $evidenciaImagenes[$evidencia->id] = 'data:'.$mimeType.';base64,'.base64_encode($disk->get($path));
+        }
+
+        return LaravelPdf::view('admin.servicios.reports.reporte_servicios', compact('servicio', 'evidenciaImagenes'))
+            ->inline('servicio_'.$servicio->id.'.pdf');
     }
 
     /**
@@ -115,14 +184,33 @@ class ServicioController extends Controller
      */
     public function edit(Servicio $servicio)
     {
-        $clientes = Cliente::whereHas('user', function ($q) {
-            $q->whereHas('roles', function ($qr) {
-                $qr->where('name', 'cliente');
-            });
-        })->with('user')->orderBy('nombre')->get();
-        $servicio->load('evidencias', 'cliente.user');
+        $this->authorizeServiceAccess($servicio);
+        $isTechnician = auth()->user()->hasRole('tecnico');
+        abort_if($isTechnician && $servicio->estado === 'finalizado', 404);
+        $puedeEditarCosto = ! $isTechnician || $this->createdByTechnician($servicio, auth()->user());
 
-        return view('admin.servicios.edit', compact('servicio', 'clientes'));
+        $clientes = collect();
+        $tecnicos = collect();
+        if (! $isTechnician) {
+            $clientes = Cliente::whereHas('user', function ($q) {
+                $q->whereHas('roles', function ($qr) {
+                    $qr->where('name', 'cliente');
+                });
+            })->with('user')->orderBy('nombre')->get();
+            $tecnicos = User::role('tecnico')->orderBy('name')->get();
+        }
+        $relations = [
+            'evidencias',
+            'cliente:id,user_id,nombre,apellido_paterno,apellido_materno',
+            'tecnico:id,name',
+        ];
+        if (! $isTechnician) {
+            $relations[] = 'cliente.user:id,name,email';
+            $relations[] = 'tecnico:id,name,email';
+        }
+        $servicio->load($relations);
+
+        return view('admin.servicios.edit', compact('servicio', 'clientes', 'tecnicos', 'puedeEditarCosto'));
     }
 
     /**
@@ -130,30 +218,53 @@ class ServicioController extends Controller
      */
     public function update(Request $request, Servicio $servicio)
     {
-        $request->validate([
+        $this->authorizeServiceAccess($servicio);
+
+        if (auth()->user()->hasRole('tecnico')) {
+            abort_if($servicio->estado === 'finalizado', 404);
+
+            $rules = [
+                'estado' => 'required|in:pendiente,iniciado,en_progreso,completado,finalizado',
+                'diagnostico_tecnico' => 'nullable|string|max:10000',
+                'observaciones_tecnicas' => 'nullable|string|max:10000',
+                'costo_servicio' => $this->createdByTechnician($servicio, $request->user())
+                    ? 'sometimes|required|numeric|min:0'
+                    : 'prohibited',
+            ];
+            $data = $request->validate($rules);
+            $estadoAnterior = $servicio->estado;
+            $data['fecha_finalizacion'] = $data['estado'] === 'finalizado'
+                ? ($servicio->fecha_finalizacion ?? now())
+                : null;
+            $servicio->update($data);
+
+            $response = redirect()
+                ->route('tecnico.servicios.show', $servicio)
+                ->with('success', 'La información técnica se actualizó correctamente.');
+            if ($estadoAnterior !== 'finalizado' && $servicio->estado === 'finalizado') {
+                $response->with('servicio_pdf_url', route('tecnico.servicios.pdf', $servicio));
+            }
+
+            return $response;
+        }
+
+        $data = $request->validate([
             'nombre_servicio' => 'required|string|max:255',
             'cliente_id' => 'required|exists:clientes,id',
+            'tecnico_id' => ['nullable', 'integer', Rule::in(User::role('tecnico')->pluck('id')->all())],
             'descripcion' => 'nullable|string',
             'estado' => 'required|in:pendiente,iniciado,en_progreso,completado,finalizado',
-            'fecha_agendada' => 'required|date',
-            'fecha_estimada_entrega' => 'nullable|date|after_or_equal:fecha_agendada',
+            'fecha_agendada' => $this->serviceDateRules($servicio, 'fecha_agendada'),
+            'fecha_estimada_entrega' => [
+                ...$this->serviceDateRules($servicio, 'fecha_estimada_entrega', nullable: true),
+                'after_or_equal:fecha_agendada',
+            ],
             'costo_servicio' => 'nullable|numeric|min:0',
         ]);
 
-        // Preparar datos a actualizar
-        $data = [
-            'nombre_servicio' => $request->nombre_servicio,
-            'cliente_id' => $request->cliente_id,
-            'descripcion' => $request->descripcion,
-            'estado' => $request->estado,
-            'fecha_agendada' => $request->fecha_agendada,
-            'fecha_estimada_entrega' => $request->fecha_estimada_entrega,
-            'costo_servicio' => $request->costo_servicio ?? 0,
-        ];
-
         // Registrar fecha de finalización si aplica
         $oldEstado = $servicio->estado;
-        if ($request->estado === 'finalizado' && $oldEstado !== 'finalizado') {
+        if ($data['estado'] === 'finalizado' && $oldEstado !== 'finalizado') {
             $data['fecha_finalizacion'] = now();
         }
 
@@ -171,7 +282,7 @@ class ServicioController extends Controller
     {
         // Soft delete: registrar quién lo borró (admin) y no eliminar evidencias para que el cliente siga viéndolo
         $servicio->deleted_by_admin_id = auth()->id();
-        $servicio->save();
+        $servicio->saveQuietly();
         $servicio->delete();
 
         return redirect()->route('admin.servicios.index')
@@ -194,8 +305,11 @@ class ServicioController extends Controller
         $request->validate([
             'nombre_servicio' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
-            'fecha_agendada' => 'required|date',
-            'fecha_estimada_entrega' => 'nullable|date|after_or_equal:fecha_agendada',
+            'fecha_agendada' => $this->serviceDateRules(null, 'fecha_agendada'),
+            'fecha_estimada_entrega' => [
+                ...$this->serviceDateRules(null, 'fecha_estimada_entrega', nullable: true),
+                'after_or_equal:fecha_agendada',
+            ],
             'costo_servicio' => 'nullable|numeric|min:0',
         ]);
 
@@ -223,11 +337,25 @@ class ServicioController extends Controller
     {
         $user = auth()->user();
         $clienteId = $user->cliente->id ?? null;
-        $servicios = [];
+        $servicios = collect();
         if ($clienteId) {
-            $servicios = Servicio::withTrashed()->where('cliente_id', $clienteId)->with('evidencias')->orderBy('id', 'desc')->get();
+            $servicios = Servicio::withTrashed()
+                ->where('cliente_id', $clienteId)
+                ->with([
+                    'evidencias',
+                    'historial.usuario',
+                ])
+                ->orderByDesc('id')
+                ->get();
         }
-        return view('publico.servicios.mine', compact('servicios'));
+
+        $resumen = [
+            'total' => $servicios->count(),
+            'enCurso' => $servicios->whereIn('estado', ['pendiente', 'iniciado', 'en_progreso'])->count(),
+            'finalizados' => $servicios->whereIn('estado', ['completado', 'finalizado'])->count(),
+        ];
+
+        return view('publico.servicios.mine', compact('servicios', 'resumen'));
     }
 
     /**
@@ -236,11 +364,50 @@ class ServicioController extends Controller
     public function publicShow($id)
     {
         $user = auth()->user();
-        $servicio = Servicio::withTrashed()->with('evidencias', 'cliente.user')->findOrFail($id);
-        if (!$user || ($servicio->cliente->user->id ?? null) !== $user->id) {
+        $servicio = Servicio::withTrashed()
+            ->with(['evidencias', 'cliente.user', 'historial.usuario'])
+            ->findOrFail($id);
+        if (! $user || ($servicio->cliente->user->id ?? null) !== $user->id) {
             abort(403);
         }
 
         return view('publico.servicios.show', compact('servicio'));
+    }
+
+    private function authorizeServiceAccess(Servicio $servicio): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user->hasRole('admin')
+                || ($user->hasRole('tecnico') && (int) $servicio->tecnico_id === (int) $user->id),
+            404
+        );
+    }
+
+    private function createdByTechnician(Servicio $servicio, User $technician): bool
+    {
+        return $servicio->historial()
+            ->where('evento', 'servicio_creado')
+            ->where('usuario_id', $technician->id)
+            ->exists();
+    }
+
+    private function serviceDateRules(?Servicio $servicio, string $field, bool $nullable = false): array
+    {
+        $maxDate = today()->addYear()->toDateString();
+        $currentDate = $servicio?->getAttribute($field)?->toDateString();
+
+        return [
+            'bail',
+            $nullable ? 'nullable' : 'required',
+            'date',
+            'before_or_equal:'.$maxDate,
+            function (string $attribute, mixed $value, \Closure $fail) use ($currentDate): void {
+                $submittedDate = \Illuminate\Support\Carbon::parse($value)->toDateString();
+                if ($submittedDate < today()->toDateString() && $submittedDate !== $currentDate) {
+                    $fail('No se permiten fechas pasadas, excepto conservar sin cambios la fecha histórica registrada.');
+                }
+            },
+        ];
     }
 }

@@ -1,4 +1,18 @@
 document.addEventListener("DOMContentLoaded", function () {
+    const fechaAgendada = document.querySelector('input[name="fecha_agendada"]');
+    const fechaEstimada = document.querySelector(
+        'input[name="fecha_estimada_entrega"]',
+    );
+
+    if (fechaAgendada && fechaEstimada) {
+        const actualizarFechaMinima = () => {
+            fechaEstimada.min = fechaAgendada.value || fechaAgendada.min;
+        };
+
+        fechaAgendada.addEventListener("change", actualizarFechaMinima);
+        actualizarFechaMinima();
+    }
+
     const formEditar = document.getElementById("formEditarServicio");
 
     if (formEditar) {
@@ -15,13 +29,15 @@ document.addEventListener("DOMContentLoaded", function () {
             ) {
                 e.preventDefault();
 
-                const nombreServicio = document.querySelector(
-                    'input[name="nombre_servicio"]',
-                ).value;
+                const esTecnico =
+                    formEditar.dataset.serviceTechnician === "true";
+                const mensaje = esTecnico
+                    ? "<p class=\"text-dark\">El servicio quedará como historial. Después de finalizarlo no podrás editarlo ni eliminarlo; solo podrás consultar sus detalles y generar el PDF.</p>"
+                    : "<p class=\"text-dark\">Una vez marcado como <strong>FINALIZADO</strong>, no se podrá revertir este estado.</p><p class=\"text-muted small\">El servicio pasará a modo de solo lectura y podrás eliminarlo o generar su PDF.</p>";
 
                 AppUtils.confirm(
                     "¿Marcar servicio como FINALIZADO?",
-                    `\n                        <div class="alert alert-warning mb-3">\n                            <strong class="text-dark">${nombreServicio}</strong>\n                        </div>\n                        <p class="text-dark">Una vez marcado como <strong>FINALIZADO</strong>, no se podrá revertir este estado.</p>\n                        <p class="text-muted small">El servicio pasará a modo "solo lectura" y solo podrás eliminarlo o generar PDF.</p>\n                    `,
+                    `<div class="alert alert-warning mb-3"><strong>Este cambio es permanente.</strong></div>${mensaje}`,
                     {
                         confirmButtonText:
                             '<i class="bi bi-check-circle mr-2"></i>Sí, finalizar servicio',

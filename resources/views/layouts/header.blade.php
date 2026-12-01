@@ -8,6 +8,8 @@
                 if (auth()->check()) {
                     if (auth()->user()->hasRole('admin')) {
                         $urlInicio = route('admin.dashboard');
+                    } elseif (auth()->user()->hasRole('tecnico')) {
+                        $urlInicio = route('admin.dashboard');
                     } elseif (auth()->user()->hasRole('cliente')) {
                         $urlInicio = route('cliente.inicio');
                     }
@@ -18,7 +20,7 @@
             <a href="{{ $urlInicio }}" class="navbar-brand d-flex align-items-center flex-shrink-0">
                 <div class="bg-info rounded-circle d-flex align-items-center justify-content-center"
                     style="width:35px; height:35px; min-width: 35px;">
-                    <img src="{{ asset('assets/img/misc/Cheddar Gothic Serif.png') }}" alt="CJ COMP"
+                    <img src="{{ asset('assets/img/misc/cjcomp-mark.webp') }}" alt="CJ COMP"
                         class="img-fluid rounded-circle">
                 </div>
                 <span class="ml-2 font-weight-bold text-white d-sm-none d-md-inline">CJ COMP</span>
@@ -44,9 +46,9 @@
                                 Bienvenido
                                 <div class="mt-1">
                                     @if (auth()->user()->hasRole('cliente'))
-                                        <strong>{{ auth()->user()->cliente->usuario }}</strong>
+                                        <strong>{{ auth()->user()->username ?? auth()->user()->name }}</strong>
                                     @else
-                                        @if (auth()->user()->hasRole('admin'))
+                                        @if (auth()->user()->hasRole('admin') || auth()->user()->hasRole('tecnico'))
                                             <strong>{{ auth()->user()->name }}</strong>
                                         @endif
                                     @endif
@@ -74,6 +76,10 @@
                                 <a class="nav-link py-2 py-md-1" href="{{ route('admin.servicios.index') }}"><i
                                         class="bi bi-tools"></i>
                                     <span class="d-md-inline"> Servicios</span></a>
+                            @elseif (auth()->user()->hasRole('tecnico'))
+                                <a class="nav-link py-2 py-md-1" href="{{ route('tecnico.servicios.index') }}"><i
+                                        class="bi bi-tools"></i>
+                                    <span class="d-md-inline"> Servicios asignados</span></a>
                             @else
                                 <a class="nav-link py-2 py-md-1" href="{{ route('public.servicios') }}"><i
                                         class="bi bi-tools"></i>
@@ -103,13 +109,69 @@
                             </div>
                         </li>
                     @else
+                        @if (auth()->check() && auth()->user()->hasRole('tecnico'))
+                            <li class="nav-item">
+                                <a class="nav-link py-2 py-md-1" href="{{ route('tecnico.productos.index') }}">
+                                    <i class="bi bi-box-seam"></i>
+                                    <span class="d-md-inline"> Productos</span>
+                                </a>
+                            </li>
+                        @elseif (auth()->guest() || auth()->user()->hasRole('cliente'))
+                            <li class="nav-item">
+                                <a class="nav-link py-2 py-md-1" href="{{ route('public.productos') }}">
+                                    <i class="bi bi-box-seam"></i>
+                                    <span class="d-md-inline"> Productos</span>
+                                </a>
+                            </li>
+                        @endif
+                    @endhasrole
+                    @hasrole('tecnico')
                         <li class="nav-item">
-                            <a class="nav-link py-2 py-md-1" href="{{ route('public.productos') }}">
-                                <i class="bi bi-box-seam"></i>
-                                <span class="d-md-inline"> Productos</span>
+                            <a class="nav-link py-2 py-md-1" href="{{ route('tecnico.ventas.index') }}">
+                                <i class="bi bi-cart-check"></i>
+                                <span class="d-md-inline"> Ventas</span>
                             </a>
                         </li>
                     @endhasrole
+                    @hasrole('admin')
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle py-2 py-md-1" href="#" data-toggle="dropdown"
+                                role="button" aria-haspopup="true" aria-expanded="false">
+                                <i class="bi bi-receipt"></i>
+                                <span class="d-md-inline"> Comercial</span>
+                            </a>
+                            <div class="dropdown-menu shadow">
+                                <a class="dropdown-item" href="{{ route('admin.compras.index') }}">
+                                    <i class="bi bi-truck"></i> Compras de proveedores
+                                </a>
+                                <a class="dropdown-item" href="{{ route('admin.ventas.index') }}">
+                                    <i class="bi bi-cart-check"></i> Ventas
+                                </a>
+                                <a class="dropdown-item" href="{{ route('admin.reservas.whatsapp.index') }}">
+                                    <i class="bi bi-whatsapp"></i> Reservas por WhatsApp
+                                </a>
+                                <a class="dropdown-item" href="{{ route('admin.kardex.index') }}">
+                                    <i class="bi bi-journal-text"></i> Kardex
+                                </a>
+                            </div>
+                        </li>
+                    @endhasrole
+
+                    @hasrole('cliente')
+                        <li class="nav-item">
+                            <a class="nav-link py-2 py-md-1" href="{{ route('cliente.reservas.index') }}">
+                                <i class="bi bi-whatsapp"></i>
+                                <span class="d-md-inline"> Mis reservas</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link py-2 py-md-1" href="{{ route('cliente.compras.index') }}">
+                                <i class="bi bi-bag-check"></i>
+                                <span class="d-md-inline"> Mis compras</span>
+                            </a>
+                        </li>
+                    @endhasrole
+
                     @hasrole('admin')
                         <li class="nav-item">
                             <a class="nav-link py-2 py-md-1" href="{{ route('admin.analitycs') }}"> <i
@@ -153,7 +215,8 @@
                         </li>
                     @else
                         <li class="nav-item">
-                            <a id="ingresar" class="nav-link py-2 py-md-1" href="{{ route('login') }}">
+                            <a id="ingresar" class="nav-link py-2 py-md-1"
+                                href="{{ route('login', ['redirect' => request()->getRequestUri()]) }}">
                                 <i class="bi bi-person-circle"></i> <span class="d-md-inline">Ingresar</span>
                             </a>
                         </li>

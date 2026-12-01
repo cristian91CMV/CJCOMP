@@ -1,18 +1,23 @@
 @extends('layouts.base')
 @section('contenido')
     @include('layouts.estilo')
+    @php
+        $esTecnico = auth()->user()->hasRole('tecnico');
+        $rutaServicio = $esTecnico ? 'tecnico.servicios' : 'admin.servicios';
+        $rutaEvidencias = $esTecnico ? 'tecnico.evidencias' : 'admin.evidencias';
+    @endphp
     <div class="container py-4">
         <div class="card shadow border-0 rounded-lg">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="bi bi-pencil-square text-info mr-2"></i>Editar evidencia - Servicio
                     #{{ $evidencia->servicio_id }}</h5>
-                <a href="{{ route('admin.servicios.edit', $evidencia->servicio_id) }}"
+                <a href="{{ route($rutaServicio . '.edit', $evidencia->servicio_id) }}"
                     class="btn btn-outline-secondary btn-sm rounded-pill">
                     <i class="bi bi-arrow-left mr-1"></i>Volver al servicio
                 </a>
             </div>
             <div class="card-body p-4">
-                <form action="{{ route('admin.evidencias.update', $evidencia) }}" method="POST"
+                <form action="{{ route($rutaEvidencias . '.update', $evidencia) }}" method="POST"
                     enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
@@ -38,7 +43,7 @@
                         @enderror
                     </div>
                     <div class="mt-3">
-                        <a href="{{ route('admin.servicios.edit', $evidencia->servicio_id) }}"
+                        <a href="{{ route($rutaServicio . '.edit', $evidencia->servicio_id) }}"
                             class="btn btn-outline-secondary rounded-pill">Cancelar</a>
                         <button type="submit" class="btn btn-info text-white rounded-pill px-4">
                             <i class="bi bi-check2 mr-2"></i>Guardar cambios
@@ -48,8 +53,4 @@
             </div>
         </div>
     </div>
-@endsection
-
-@section('js')
-    <script src="{{ asset('assets/js/evidencias/evidencias.js') }}"></script>
 @endsection

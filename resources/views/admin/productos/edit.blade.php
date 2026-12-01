@@ -2,6 +2,14 @@
 
 @section('contenido')
     @include('layouts.estilo')
+    @php
+        $serialesExistentes = old('seriales_existentes', []);
+        $serialesExistentes = is_array($serialesExistentes) ? $serialesExistentes : [];
+        $serialesNuevos = old('seriales', []);
+        $serialesNuevos = is_array($serialesNuevos)
+            ? array_values($serialesNuevos)
+            : (preg_split('/\R/u', (string) $serialesNuevos) ?: []);
+    @endphp
 
     <div class="hero-custom">
         <div class="shape-blob" style="top: -100px; left: -100px;"></div>
@@ -74,72 +82,12 @@
                                             value="{{ old('nombre', $producto->nombre) }}" required>
                                     </div>
 
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-upc text-info mr-1"></i>SKU
-                                                    <span class="text-danger">*</span>
-                                                </label>
-                                                <input type="text" name="sku" class="form-control"
-                                                    placeholder="Ej: LAP-001" value="{{ old('sku', $producto->sku) }}"
-                                                    required>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-tag text-info mr-1"></i>Categoría ABC
-                                                </label>
-                                                <select name="categoria_abc" class="form-control">
-                                                    <option value=""
-                                                        {{ old('categoria_abc', $producto->categoria_abc) == '' ? 'selected' : '' }}>
-                                                        Seleccionar...</option>
-                                                    <option value="A"
-                                                        {{ old('categoria_abc', $producto->categoria_abc) == 'A' ? 'selected' : '' }}>
-                                                        A (Alta Rotación)</option>
-                                                    <option value="B"
-                                                        {{ old('categoria_abc', $producto->categoria_abc) == 'B' ? 'selected' : '' }}>
-                                                        B (Media Rotación)</option>
-                                                    <option value="C"
-                                                        {{ old('categoria_abc', $producto->categoria_abc) == 'C' ? 'selected' : '' }}>
-                                                        C (Baja Rotación)</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-gear text-info mr-1"></i>Modelo
-                                                    <span class="text-danger">*</span>
-                                                </label>
-                                                <input type="text" name="modelo" class="form-control"
-                                                    placeholder="Ej: i7-13700K"
-                                                    value="{{ old('modelo', $producto->modelo) }}" required>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-building text-info mr-1"></i>Marca
-                                                </label>
-                                                <input type="text" name="marca" class="form-control"
-                                                    placeholder="Ej: Intel" value="{{ old('marca', $producto->marca) }}">
-                                            </div>
-                                        </div>
-                                    </div>
-
                                     <div class="form-group">
                                         <label class="font-weight-bold">
-                                            <i class="bi bi-textarea-t text-info mr-1"></i>Descripción
+                                            <i class="bi bi-building text-info mr-1"></i>Marca
                                         </label>
-                                        <textarea name="descripcion" class="form-control" rows="4"
-                                            placeholder="Describe las características principales del producto...">{{ old('descripcion', $producto->descripcion) }}</textarea>
-                                        <small class="form-text text-muted">Máximo 1000 caracteres</small>
+                                        <input type="text" name="marca" class="form-control"
+                                            placeholder="Ej: Intel" value="{{ old('marca', $producto->marca) }}">
                                     </div>
 
                                     <div class="row">
@@ -163,38 +111,58 @@
                                         <div class="col-md-6">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">
-                                                    <i class="bi bi-box-seam text-warning mr-1"></i>Stock Físico
-                                                    <span class="text-danger">*</span>
+                                                    <i class="bi bi-box-seam text-warning mr-1"></i>Stock
                                                 </label>
-                                                <input type="number" name="stock_fisico" class="form-control"
-                                                    placeholder="0" min="0"
-                                                    value="{{ old('stock_fisico', $producto->stock_fisico) }}" required>
+                                                <input type="number" class="form-control"
+                                                    value="{{ $producto->stock }}" readonly>
                                             </div>
                                         </div>
                                     </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-shield-lock text-danger mr-1"></i>Stock de Seguridad
-                                                </label>
-                                                <input type="number" name="stock_seguridad" class="form-control"
-                                                    placeholder="0" min="0"
-                                                    value="{{ old('stock_seguridad', $producto->stock_seguridad) }}">
-                                            </div>
+                                    <div class="form-group mt-3">
+                                        <label class="font-weight-bold">
+                                            <i class="bi bi-upc-scan text-info mr-1"></i>Números de serie disponibles
+                                        </label>
+                                        <div class="row">
+                                            @forelse ($producto->items->where('estado', 'disponible') as $item)
+                                                <div class="col-md-6 form-group">
+                                                    <label for="serial-existente-{{ $item->id }}">
+                                                        Serie #{{ $loop->iteration }}
+                                                    </label>
+                                                    <input id="serial-existente-{{ $item->id }}" type="text"
+                                                        name="seriales_existentes[{{ $item->id }}]"
+                                                        class="form-control"
+                                                        value="{{ $serialesExistentes[$item->id] ?? $item->numero_serie }}"
+                                                        maxlength="255" required>
+                                                </div>
+                                            @empty
+                                                <div class="col-12">
+                                                    <p class="text-muted mb-2">No hay números de serie disponibles para editar.</p>
+                                                </div>
+                                            @endforelse
                                         </div>
-
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-reception-2 text-primary mr-1"></i>Punto de Reorden
-                                                </label>
-                                                <input type="number" name="punto_reorden" class="form-control"
-                                                    placeholder="0" min="0"
-                                                    value="{{ old('punto_reorden', $producto->punto_reorden) }}">
-                                            </div>
+                                        <small class="form-text text-muted">
+                                            Solo se pueden corregir las series de unidades disponibles. Las series vendidas
+                                            se conservan como parte del historial.
+                                        </small>
+                                    </div>
+                                    <div class="form-group mt-3">
+                                        <label class="font-weight-bold" for="unidades-agregar">
+                                            <i class="bi bi-plus-circle text-info mr-1"></i>Agregar unidades al stock
+                                        </label>
+                                        <input id="unidades-agregar" type="number" class="form-control"
+                                            min="0" value="{{ count($serialesNuevos) }}">
+                                        <div id="seriales-nuevos" class="row mt-2">
+                                            @foreach ($serialesNuevos as $indice => $serie)
+                                                <div class="col-md-6 form-group">
+                                                    <label for="serial-nuevo-{{ $indice }}">Nueva serie {{ $indice + 1 }}</label>
+                                                    <input id="serial-nuevo-{{ $indice }}" type="text" name="seriales[]"
+                                                        class="form-control" value="{{ $serie }}" maxlength="255" required>
+                                                </div>
+                                            @endforeach
                                         </div>
+                                        <small class="form-text text-muted">
+                                            Cada campo agrega una unidad y su número de serie correspondiente.
+                                        </small>
                                     </div>
                                 </div>
 
@@ -205,33 +173,37 @@
                                             <i class="bi bi-image text-info mr-1"></i>Imágenes del Producto
                                         </label>
 
-                                        <!-- Imagen actual -->
                                         <div class="text-center mb-3 p-3 rounded" style="background: #f4f7f6;">
-                                            <p class="small text-muted mb-2">Imagen Actual:</p>
-                                            @if ($producto->imagen)
-                                                <img id="preview-editar-imagen-producto"
-                                                    src="{{ asset('storage/' . $producto->imagen) }}"
-                                                    class="img-fluid rounded shadow"
-                                                    style="max-height: 200px; object-fit: contain;">
-                                            @else
-                                                <img id="preview-editar-imagen-producto"
-                                                    src="{{ asset('assets/img/misc/placeholder.svg') }}"
-                                                    class="img-fluid rounded shadow"
-                                                    style="max-height: 200px; object-fit: contain;">
-                                            @endif
+                                            <p class="small text-muted mb-2">Imágenes actuales:</p>
+                                            <div class="row">
+                                                @forelse ($producto->imagenes as $imagen)
+                                                    <div class="col-6 mb-2">
+                                                        <img src="{{ asset('storage/' . $imagen->ruta) }}"
+                                                            alt="{{ $producto->nombre }} - imagen {{ $loop->iteration }}"
+                                                            class="img-fluid rounded shadow"
+                                                            style="max-height: 100px; object-fit: contain;">
+                                                    </div>
+                                                @empty
+                                                    <div class="col-12">
+                                                        <img src="{{ asset('assets/img/misc/placeholder.svg') }}"
+                                                            alt="Sin imagen" class="img-fluid rounded shadow"
+                                                            style="max-height: 100px; object-fit: contain;">
+                                                    </div>
+                                                @endforelse
+                                            </div>
                                         </div>
 
                                         <!-- Input para nueva imagen -->
                                         <div class="custom-file mb-3">
                                             <input type="file" name="imagenes[]" multiple id="editar-imagen-producto"
                                                 class="custom-file-input" accept="image/jpeg,image/png,image/jpg">
-                                            <label class="custom-file-label" for="editar-imagen-producto">Agregar
-                                                imágenes...</label>
+                                            <label class="custom-file-label" for="editar-imagen-producto">Agregar imágenes...</label>
                                             <small class="form-text text-muted d-block">
                                                 <i class="bi bi-info-circle mr-1"></i>
                                                 Formatos: JPG, JPEG, PNG. Máx. 2MB por imagen, hasta 10 por envío. Las nuevas imágenes se añaden a la galería.
                                             </small>
                                         </div>
+                                        <div id="preview-editar-imagenes" class="row"></div>
                                     </div>
                                 </div>
 
@@ -277,10 +249,55 @@
 @section('js')
     <script src="{{ asset('assets/js/producto/productos.js') }}"></script>
     <script>
-        document.querySelector('.custom-file-input').addEventListener('change', function(e) {
-            const fileName = e.target.files[0]?.name || 'Cambiar imagen...';
-            const label = e.target.nextElementSibling;
-            label.textContent = fileName;
+        const cantidadUnidades = document.getElementById('unidades-agregar');
+        const camposNuevasSeries = document.getElementById('seriales-nuevos');
+        const seriesNuevasIniciales = @json($serialesNuevos);
+
+        function actualizarCamposNuevasSeries() {
+            const cantidad = Math.max(0, Number(cantidadUnidades.value) || 0);
+            const actuales = Array.from(camposNuevasSeries.querySelectorAll('input')).map(input => input.value);
+            camposNuevasSeries.replaceChildren();
+
+            for (let indice = 0; indice < cantidad; indice++) {
+                const columna = document.createElement('div');
+                columna.className = 'col-md-6 form-group';
+                const etiqueta = document.createElement('label');
+                etiqueta.htmlFor = `serial-nuevo-${indice}`;
+                etiqueta.textContent = `Nueva serie ${indice + 1}`;
+                const campo = document.createElement('input');
+                campo.id = `serial-nuevo-${indice}`;
+                campo.name = 'seriales[]';
+                campo.type = 'text';
+                campo.maxLength = 255;
+                campo.required = true;
+                campo.className = 'form-control';
+                campo.value = actuales[indice] ?? seriesNuevasIniciales[indice] ?? '';
+                columna.append(etiqueta, campo);
+                camposNuevasSeries.append(columna);
+            }
+        }
+
+        cantidadUnidades.addEventListener('input', actualizarCamposNuevasSeries);
+
+        document.getElementById('editar-imagen-producto').addEventListener('change', function() {
+            this.nextElementSibling.textContent = this.files.length
+                ? `${this.files.length} imágenes seleccionadas`
+                : 'Agregar imágenes...';
+            const previews = document.getElementById('preview-editar-imagenes');
+            previews.replaceChildren();
+
+            Array.from(this.files).forEach(file => {
+                const column = document.createElement('div');
+                column.className = 'col-6 mb-2';
+                const image = document.createElement('img');
+                image.src = URL.createObjectURL(file);
+                image.alt = file.name;
+                image.className = 'img-fluid rounded shadow';
+                image.style.maxHeight = '100px';
+                image.style.objectFit = 'contain';
+                column.append(image);
+                previews.append(column);
+            });
         });
     </script>
 @endsection

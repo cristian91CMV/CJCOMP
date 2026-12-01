@@ -39,7 +39,7 @@
                     </div>
                 @endif
 
-                <form action="{{ route('admin.usuarios.update', $usuario) }}" method="POST">
+                <form action="{{ route('admin.usuarios.update', $usuario) }}" method="POST" data-disable-on-submit>
                     @csrf
                     @method('PUT')
 
@@ -53,6 +53,20 @@
                                     class="form-control @error('name') is-invalid @enderror" placeholder="Ej: Juan Pérez"
                                     value="{{ old('name', $usuario->name) }}" required>
                                 @error('name')
+                                    <span class="invalid-feedback d-block">{{ $message }}</span>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="form-group">
+                                <label class="font-weight-bold">
+                                    <i class="bi bi-person-badge text-info mr-1"></i>Nombre de Usuario
+                                </label>
+                                <input type="text" name="usuario"
+                                    class="form-control @error('usuario') is-invalid @enderror"
+                                    value="{{ old('usuario', $usuario->username) }}">
+                                @error('usuario')
                                     <span class="invalid-feedback d-block">{{ $message }}</span>
                                 @enderror
                             </div>
@@ -79,8 +93,8 @@
                                 <label class="font-weight-bold">
                                     <i class="bi bi-key text-info mr-1"></i>Nueva Contraseña (Opcional)
                                 </label>
-                                <input type="password" name="password"
-                                    class="form-control @error('password') is-invalid @enderror">
+                                <x-password-input name="password"
+                                    class="@error('password') is-invalid @enderror" autocomplete="new-password" />
                                 <small class="form-text text-muted">Dejar en blanco para mantener la contraseña actual.
                                     Mínimo 8 caracteres si deseas cambiar.</small>
                                 @error('password')
@@ -94,8 +108,9 @@
                                 <label class="font-weight-bold">
                                     <i class="bi bi-key-fill text-info mr-1"></i>Confirmar Nueva Contraseña
                                 </label>
-                                <input type="password" name="password_confirmation"
-                                    class="form-control @error('password_confirmation') is-invalid @enderror">
+                                <x-password-input name="password_confirmation"
+                                    class="@error('password_confirmation') is-invalid @enderror"
+                                    autocomplete="new-password" />
                                 @error('password_confirmation')
                                     <span class="invalid-feedback d-block">{{ $message }}</span>
                                 @enderror
@@ -112,12 +127,16 @@
                                 <label class="font-weight-bold">
                                     <i class="bi bi-shield-lock text-info mr-1"></i>Rol *
                                 </label>
-                                <select name="rol" class="form-control @error('rol') is-invalid @enderror" required>
+                                @if ($usuario->id === auth()->id())
+                                    <input type="hidden" name="rol" value="{{ $usuario->roles->first()?->name }}">
+                                @endif
+                                <select name="rol" class="form-control @error('rol') is-invalid @enderror"
+                                    @disabled($usuario->id === auth()->id()) required>
                                     <option value="">-- Seleccione un rol --</option>
                                     @foreach ($roles as $rol)
                                         <option value="{{ $rol->name }}"
                                             {{ $usuario->roles->contains('name', $rol->name) ? 'selected' : '' }}>
-                                            {{ ucfirst($rol->name) }}
+                                            {{ match ($rol->name) { 'admin' => 'Administrador', 'tecnico' => 'Técnico', 'cliente' => 'Cliente', default => ucfirst($rol->name) } }}
                                         </option>
                                     @endforeach
                                 </select>

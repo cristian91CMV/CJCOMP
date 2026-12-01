@@ -14,7 +14,10 @@ class ServiceTable extends DataTableComponent
 
     public function configure(): void
     {
-        abort_unless(auth()->user()?->hasRole('admin'), 403);
+        abort_unless(
+            auth()->user()?->hasAnyRole(['admin', 'tecnico']),
+            403
+        );
 
         $this->setPrimaryKey('id')
             ->setTheme('bootstrap-4')
@@ -28,14 +31,46 @@ class ServiceTable extends DataTableComponent
 
     public function builder(): Builder
     {
-        abort_unless(auth()->user()?->hasRole('admin'), 403);
+        $user = auth()->user();
+        abort_unless($user?->hasAnyRole(['admin', 'tecnico']), 403);
 
-        return Servicio::query()->with('cliente.user');
+        $query = Servicio::query();
+        if ($user->hasRole('tecnico')) {
+            $query->select([
+                'servicios.id',
+                'servicios.nombre_servicio',
+                'servicios.descripcion',
+                'servicios.estado',
+                'servicios.fecha_agendada',
+                'servicios.fecha_estimada_entrega',
+                'servicios.fecha_finalizacion',
+                'servicios.costo_servicio',
+                'servicios.cliente_id',
+                'servicios.tecnico_id',
+                'servicios.diagnostico_tecnico',
+                'servicios.observaciones_tecnicas',
+                'servicios.created_at',
+                'servicios.updated_at',
+            ]);
+        } else {
+            $query->select('servicios.*');
+        }
+
+        $relations = [
+            'cliente:id,user_id,nombre,apellido_paterno,apellido_materno',
+            'tecnico:id,name',
+        ];
+        if ($user->hasRole('admin')) {
+            $relations[] = 'cliente.user:id,name,email';
+            $relations[] = 'tecnico:id,name,email';
+        }
+
+        return $query->with($relations);
     }
 
     public function columns(): array
     {
-        return [
+        $columns = [
             Column::make('ID', 'id')->sortable()->searchable(),
             Column::make('Servicio', 'nombre_servicio')->sortable()->searchable(),
             Column::make('Cliente', 'cliente.nombre')
@@ -54,6 +89,13 @@ class ServiceTable extends DataTableComponent
             Column::make('Estado', 'estado')
                 ->format(fn ($value, Servicio $row) => view('livewire.admin.tables.service-status', compact('row'))->render())
                 ->html(),
+            Column::make('Técnico', 'tecnico.name')
+                ->sortable()
+                ->searchable()
+                ->format(fn ($value) => $value ?: 'Sin asignar'),
+            Column::make('Costo', 'costo_servicio')
+                ->sortable()
+                ->format(fn ($value) => 'Bs '.number_format((float) $value, 2)),
             Column::make('Fecha agendada', 'fecha_agendada')
                 ->sortable()
                 ->format(fn ($value) => $value?->format('d/m/Y') ?? '-'),
@@ -63,16 +105,17 @@ class ServiceTable extends DataTableComponent
             Column::make('Fecha finalización', 'fecha_finalizacion')
                 ->sortable()
                 ->format(fn ($value) => $value?->format('d/m/Y H:i') ?? '-'),
-            Column::make('Costo', 'costo_servicio')
-                ->sortable()
-                ->format(fn ($value) => 'Bs '.number_format((float) $value, 2)),
             Column::make('Creado', 'created_at')
                 ->sortable()
                 ->format(fn ($value) => $value?->format('d/m/Y') ?? '-'),
+        ];
+
+        $columns[] =
             Column::make('Acciones', 'id')
                 ->format(fn ($value, Servicio $row) => view('livewire.admin.tables.service-actions', compact('row'))->render())
-                ->html(),
-        ];
+                ->html();
+
+        return $columns;
     }
 
     public function filters(): array

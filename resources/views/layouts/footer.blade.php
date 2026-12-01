@@ -6,7 +6,7 @@
                 <div class="pt-3 small opacity-75">
                     <p class="mb-1"> <i class="bi bi-geo-alt"></i> EL ALTO - LA PAZ BOLIVIA</p>
                     <p class="mb-1">Villa dolores</p>
-                    <p class="mt-3"><i class="bi bi-telephone"></i><strong> Tel:</strong> +591 77721275</p>
+                    <p class="mt-3"><i class="bi bi-telephone"></i><strong> Tel:</strong> 77721275</p>
                     <p><strong><i class="bi bi-envelope"></i> Email:</strong> <span
                             class="d-block d-md-inline text-break">cjcompsite2025@gmail.com</span></p>
                 </div>
@@ -26,6 +26,12 @@
                                 Gestión de Productos</a></li>
                         <li class="mb-2"><a href="{{ route('admin.servicios.index') }}"> <i class="bi bi-tools"></i>
                                 Soporte Técnico</a></li>
+                    @elseif (Auth::check() && Auth::user()->hasRole('tecnico'))
+                        <li class="mb-2"><a href="#"> <i class="bi bi-laptop"></i> Diseño Web</a></li>
+                        <li class="mb-2"><a href="{{ route('tecnico.productos.index') }}"> <i class="bi bi-cart"></i>
+                                Consulta de Productos</a></li>
+                        <li class="mb-2"><a href="{{ route('tecnico.servicios.index') }}"> <i class="bi bi-tools"></i>
+                                Servicios Asignados</a></li>
                     @else
                         <li class="mb-2"><a href="#"> <i class="bi bi-laptop"></i> Diseño Web</a></li>
                         <li class="mb-2"><a href="{{ route('public.productos') }}"> <i class="bi bi-cart"></i> Gestión

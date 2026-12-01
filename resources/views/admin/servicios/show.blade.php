@@ -2,6 +2,10 @@
 
 @section('contenido')
     @include('layouts.estilo')
+    @php
+        $esTecnico = auth()->user()->hasRole('tecnico');
+        $rutaServicio = $esTecnico ? 'tecnico.servicios' : 'admin.servicios';
+    @endphp
 
     <div class="hero-custom">
         <div class="shape-blob" style="top: -100px; left: -100px;"></div>
@@ -27,7 +31,7 @@
                                 <i class="bi bi-eye-fill text-info mr-2"></i>
                                 Información del Servicio
                             </h4>
-                            <a href="{{ route('admin.servicios.index') }}" class="btn btn-outline-secondary rounded-pill">
+                            <a href="{{ route($rutaServicio . '.index') }}" class="btn btn-outline-secondary rounded-pill">
                                 <i class="bi bi-arrow-left mr-2"></i>Volver
                             </a>
                         </div>
@@ -72,14 +76,38 @@
                                 <p class="h5 text-dark mb-1">
                                     {{ $servicio->cliente ? $servicio->cliente->nombre . ' ' . $servicio->cliente->apellido_paterno . ' ' . ($servicio->cliente->apellido_materno ?? '') : 'Sin cliente' }}
                                 </p>
-                                <small class="text-muted">{{ $servicio->cliente->user->email ?? '' }}</small>
+                                @unless ($esTecnico)
+                                    <small class="text-muted">{{ $servicio->cliente->user->email ?? '' }}</small>
+                                @endunless
                             </div>
 
                             <div class="col-md-6 mb-4">
                                 <label class="text-muted small text-uppercase font-weight-bold">Costo del Servicio</label>
-                                <p class="h4 text-success font-weight-bold mb-0">Bs
-                                    {{ number_format($servicio->costo_servicio, 2) }}</p>
+                                <p class="h4 text-success font-weight-bold mb-0">Bs {{ number_format($servicio->costo_servicio, 2) }}</p>
                             </div>
+
+                            <div class="col-md-6 mb-4">
+                                <label class="text-muted small text-uppercase font-weight-bold">Técnico responsable</label>
+                                <p class="h5 text-dark mb-0">{{ $servicio->tecnico?->name ?? 'Sin asignar' }}</p>
+                            </div>
+
+                            @if ($servicio->diagnostico_tecnico)
+                                <div class="col-12 mb-4">
+                                    <label class="text-muted small text-uppercase font-weight-bold">Diagnóstico técnico</label>
+                                    <p class="text-secondary p-3 rounded mb-0" style="background: #f4f7f6; line-height: 1.8; white-space: pre-line;">
+                                        {{ $servicio->diagnostico_tecnico }}
+                                    </p>
+                                </div>
+                            @endif
+
+                            @if ($servicio->observaciones_tecnicas)
+                                <div class="col-12 mb-4">
+                                    <label class="text-muted small text-uppercase font-weight-bold">Observaciones técnicas internas</label>
+                                    <p class="text-secondary p-3 rounded mb-0" style="background: #f4f7f6; line-height: 1.8; white-space: pre-line;">
+                                        {{ $servicio->observaciones_tecnicas }}
+                                    </p>
+                                </div>
+                            @endif
 
                             <div class="col-12 mb-4">
                                 <label class="text-muted small text-uppercase font-weight-bold">Descripción</label>
@@ -149,28 +177,61 @@
                     </div>
 
                     <div class="card-footer bg-light d-flex justify-content-between align-items-center py-3">
-                        <a href="{{ route('admin.servicios.index') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                        <a href="{{ route($rutaServicio . '.index') }}" class="btn btn-outline-secondary rounded-pill px-4">
                             <i class="bi bi-arrow-left mr-2"></i>Volver al listado
                         </a>
                         <div>
                             @if ($servicio->estado === 'finalizado')
-                                <a href="{{ route('admin.servicios.pdf', $servicio->id) }}"
+                                <a href="{{ route($esTecnico ? 'tecnico.servicios.pdf' : 'admin.servicios.pdf', $servicio->id) }}"
                                     class="btn btn-info rounded-pill px-4 mr-2" target="_blank">
                                     <i class="bi bi-file-earmark-pdf mr-2"></i>Generar PDF
                                 </a>
                             @endif
 
                             @if ($servicio->estado !== 'finalizado')
-                                <a href="{{ route('admin.servicios.edit', $servicio->id) }}"
+                                <a href="{{ route($rutaServicio . '.edit', $servicio->id) }}"
                                     class="btn btn-warning text-dark rounded-pill px-4 mr-2">
                                     <i class="bi bi-pencil-square mr-2"></i>Editar
                                 </a>
                             @endif
-                            <button type="button" class="btn btn-danger rounded-pill px-4"
-                                onclick="confirmarEliminacion('servicios', {{ $servicio->id }}, '{{ $servicio->nombre_servicio }}')">
-                                <i class="bi bi-trash mr-2"></i>Eliminar
-                            </button>
+                            @unless ($esTecnico)
+                                <button type="button" class="btn btn-danger rounded-pill px-4"
+                                    onclick="confirmarEliminacion('servicios', {{ $servicio->id }}, '{{ $servicio->nombre_servicio }}')">
+                                    <i class="bi bi-trash mr-2"></i>Eliminar
+                                </button>
+                            @endunless
                         </div>
+
+                    </div>
+                </div>
+
+                {{-- HISTORIAL --}}
+                <div class="card shadow-lg border-0 mt-4" style="border-radius: 20px;">
+                    <div class="card-header bg-white py-4">
+                        <h4 class="mb-0 font-weight-bold text-dark text-center">
+                            <i class="bi bi-clock-history text-info mr-2"></i>Historial del Servicio
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        @forelse ($servicio->historial as $evento)
+                            <div class="d-flex border-bottom py-3">
+                                <div class="mr-3 text-info"><i class="bi bi-record-circle"></i></div>
+                                <div>
+                                    <div class="font-weight-bold">
+                                        {{ ucfirst(str_replace('_', ' ', $evento->evento)) }}
+                                    </div>
+                                    @if ($evento->descripcion)
+                                        <div class="text-muted">{{ $evento->descripcion }}</div>
+                                    @endif
+                                    <small class="text-muted">
+                                        {{ $evento->usuario?->name ?? 'Sistema' }}
+                                        · {{ $evento->created_at->format('d/m/Y H:i') }}
+                                    </small>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-muted text-center mb-0">Aún no hay eventos registrados.</p>
+                        @endforelse
                     </div>
                 </div>
 
@@ -191,10 +252,11 @@
                                         <h5 class="font-weight-bold text-dark mb-0">Evidencia - {{ $index + 1 }}</h5>
                                     </div>
                                     <div class="col-md-4 text-center">
-                                        <img src="{{ asset('storage/evidencias/' . $evidencia->archivo_ruta) }}"
+                                        <img src="{{ $evidencia->url }}"
                                             alt="Evidencia {{ $index + 1 }}" class="img-fluid rounded shadow"
                                             style="max-height: 200px; object-fit: contain; cursor: pointer;"
-                                            onclick="verImagenGrande('{{ asset('storage/evidencias/' . $evidencia->archivo_ruta) }}', 'Evidencia {{ $index + 1 }}')">
+                                            loading="lazy" decoding="async"
+                                            onclick="verImagenGrande(this.src, this.alt)">
                                     </div>
                                     <div class="col-md-6">
                                         <p class="text-dark mb-2">
@@ -237,13 +299,33 @@
     </div>
 
     {{-- Formulario oculto para eliminar --}}
-    <form id="formEliminar" method="POST" style="display: none;">
-        @csrf
-        @method('DELETE')
-    </form>
+    @unless ($esTecnico)
+        <form id="formEliminar" method="POST" style="display: none;">
+            @csrf
+            @method('DELETE')
+        </form>
+    @endunless
 @endsection
 
 @section('js')
-    <script src="{{ asset('assets/js/servicios/servicios.js') }}"></script>
-    <script src="{{ asset('assets/js/evidencias/evidencias.js') }}"></script>
+    @if (session()->has('servicio_pdf_url'))
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                AppUtils.confirm(
+                    "Servicio finalizado",
+                    "<p>El servicio quedó guardado en el historial.</p><p>¿Deseas abrir ahora el PDF del servicio?</p>",
+                    {
+                        icon: "success",
+                        confirmButtonText: '<i class="bi bi-file-earmark-pdf mr-2"></i>Abrir PDF',
+                        confirmButtonColor: "#0f172a",
+                        cancelButtonText: "Ahora no",
+                    },
+                ).then((confirmed) => {
+                    if (confirmed) {
+                        window.location.assign(@json(session('servicio_pdf_url')));
+                    }
+                });
+            });
+        </script>
+    @endif
 @endsection

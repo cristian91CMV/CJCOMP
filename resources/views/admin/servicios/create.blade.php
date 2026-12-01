@@ -2,6 +2,13 @@
 
 @section('contenido')
     @include('layouts.estilo')
+    @php
+        $isTechnician = $isTechnician ?? false;
+        $formAction = $isTechnician ? route('tecnico.servicios.store') : route('admin.servicios.store');
+        $indexRoute = $isTechnician ? route('tecnico.servicios.index') : route('admin.servicios.index');
+        $fechaMinima = today()->toDateString();
+        $fechaMaxima = today()->addYear()->toDateString();
+    @endphp
 
     <div class="hero-custom">
         <div class="shape-blob" style="top: -100px; left: -100px;"></div>
@@ -26,13 +33,21 @@
                                 <i class="bi bi-plus-circle-fill text-info mr-2"></i>
                                 Nuevo Servicio Técnico
                             </h4>
-                            <a href="{{ route('admin.servicios.index') }}" class="btn btn-outline-secondary rounded-pill">
+                            <a href="{{ $indexRoute }}" class="btn btn-outline-secondary rounded-pill">
                                 <i class="bi bi-arrow-left mr-2"></i>Volver
                             </a>
                         </div>
                     </div>
 
                     <div class="card-body p-5">
+                        @if (session('generated_credentials'))
+                            <div class="alert alert-warning" role="alert">
+                                <strong>Credenciales temporales del cliente</strong>
+                                <div>Correo: <code>{{ session('generated_credentials.email') }}</code></div>
+                                <div>Contraseña: <code>{{ session('generated_credentials.password') }}</code></div>
+                                <small>Entrégalas al cliente ahora; no se volverán a mostrar.</small>
+                            </div>
+                        @endif
                         @if ($errors->any())
                             <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
                                 <i class="bi bi-exclamation-triangle-fill mr-2"></i>
@@ -48,7 +63,7 @@
                             </div>
                         @endif
 
-                        <form action="{{ route('admin.servicios.store') }}" method="POST">
+                        <form action="{{ $formAction }}" method="POST">
                             @csrf
 
                             <div class="row">
@@ -69,10 +84,10 @@
                                             <span class="text-danger">*</span>
                                         </label>
                                         <select name="cliente_id" class="form-control" required>
-                                            <option value="" disabled selected>-- Seleccione un cliente --</option>
+                                            <option value="" disabled @selected(old('cliente_id', $selectedClienteId) === null)>-- Seleccione un cliente --</option>
                                             @foreach ($clientes as $cliente)
                                                 <option value="{{ $cliente->id }}"
-                                                    {{ old('cliente_id') == $cliente->id ? 'selected' : '' }}>
+                                                    @selected(old('cliente_id', $selectedClienteId) == $cliente->id)>
                                                     {{ $cliente->nombre }} {{ $cliente->apellido_paterno }}
                                                     {{ $cliente->apellido_materno ?? '' }}
                                                     ({{ $cliente->user->email ?? '' }})
@@ -80,8 +95,32 @@
                                             @endforeach
                                         </select>
                                         <small class="form-text text-muted">Solo se listan clientes registrados.</small>
+                                        @if ($isTechnician)
+                                            <a class="btn btn-sm btn-outline-info mt-2"
+                                                href="{{ route('tecnico.clientes.create', ['context' => 'servicio']) }}">
+                                                <i class="bi bi-person-plus mr-1"></i>Registrar cliente
+                                            </a>
+                                        @endif
                                     </div>
 
+                                    @unless ($isTechnician)
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">
+                                            <i class="bi bi-person-gear text-info mr-1"></i>Técnico responsable
+                                        </label>
+                                        <select name="tecnico_id" class="form-control">
+                                            <option value="">Sin asignar</option>
+                                            @foreach ($tecnicos as $tecnico)
+                                                <option value="{{ $tecnico->id }}"
+                                                    @selected(old('tecnico_id') == $tecnico->id)>
+                                                    {{ $tecnico->name }} ({{ $tecnico->email }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    @endunless
+
+                                    @unless ($isTechnician)
                                     <div class="form-group">
                                         <label class="font-weight-bold">
                                             <i class="bi bi-flag text-info mr-1"></i>Estado Inicial
@@ -92,6 +131,7 @@
                                             <option value="en_progreso">En progreso</option>
                                         </select>
                                     </div>
+                                    @endunless
                                 </div>
 
                                 <div class="col-12 col-md-6">
@@ -100,20 +140,23 @@
                                             <i class="bi bi-calendar-check text-info mr-1"></i>Fecha Agendada
                                             <span class="text-danger">*</span>
                                         </label>
-                                        <input type="date" name="fecha_agendada" class="form-control"
-                                            value="{{ old('fecha_agendada', date('Y-m-d')) }}" required>
+                                        <input type="date" id="fecha_agendada" name="fecha_agendada" class="form-control"
+                                            min="{{ $fechaMinima }}" max="{{ $fechaMaxima }}"
+                                            value="{{ old('fecha_agendada', $fechaMinima) }}" required>
                                     </div>
 
                                     <div class="form-group">
                                         <label class="font-weight-bold">
                                             <i class="bi bi-calendar-event text-warning mr-1"></i>Fecha Estimada de Entrega
                                         </label>
-                                        <input type="date" name="fecha_estimada_entrega" class="form-control"
-                                            value="{{ old('fecha_estimada_entrega') }}">
+                                        <input type="date" id="fecha_estimada_entrega" name="fecha_estimada_entrega"
+                                            class="form-control" min="{{ old('fecha_agendada', $fechaMinima) }}"
+                                            max="{{ $fechaMaxima }}" value="{{ old('fecha_estimada_entrega') }}">
                                         <small class="form-text text-muted">Fecha aproximada de finalización del
                                             servicio.</small>
                                     </div>
 
+                                    @unless ($isTechnician)
                                     <div class="form-group">
                                         <label class="font-weight-bold">
                                             <i class="bi bi-cash-coin text-success mr-1"></i>Costo Estimado (Bs)
@@ -127,6 +170,7 @@
                                                 value="{{ old('costo_servicio') }}">
                                         </div>
                                     </div>
+                                    @endunless
                                 </div>
 
                                 <div class="col-12 mt-3">
@@ -144,12 +188,16 @@
 
                             <div class="alert alert-info">
                                 <i class="bi bi-info-circle mr-2"></i>
-                                <strong>Nota:</strong> Las evidencias fotográficas del servicio se agregarán posteriormente
-                                en la sección de edición.
+                                <strong>Nota:</strong>
+                                @if ($isTechnician)
+                                    El servicio quedará pendiente, asignado a tu cuenta y sin costo registrado. Las evidencias se agregarán después.
+                                @else
+                                    Las evidencias fotográficas del servicio se agregarán posteriormente en la sección de edición.
+                                @endif
                             </div>
 
                             <div class="text-right">
-                                <a href="{{ route('admin.servicios.index') }}"
+                                <a href="{{ $indexRoute }}"
                                     class="btn btn-outline-secondary rounded-pill px-4 mr-2">
                                     <i class="bi bi-x-circle mr-2"></i>Cancelar
                                 </a>
@@ -164,8 +212,4 @@
             </div>
         </div>
     </section>
-@endsection
-
-@section('js')
-    <script src="{{ asset('assets/js/servicios/servicios.js') }}"></script>
 @endsection

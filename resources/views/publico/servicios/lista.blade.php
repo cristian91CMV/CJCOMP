@@ -17,12 +17,12 @@
                     </p>
 
                     <div class="mt-5">
-                        <a href="{{ auth()->check() && auth()->user()->hasRole('cliente') ? route('public.servicios.create') : route('login') }}"
+                        <a href="{{ auth()->check() && auth()->user()->hasRole('cliente') ? route('public.servicios.create') : route('login', ['redirect' => route('public.servicios.create', [], false)]) }}"
                             class="btn btn-info btn-lg px-5 mr-md-3 mb-3 shadow-sm text-white font-weight-bold"
                             style="border-radius: 30px;">
                             <i class="bi bi-calendar-plus mr-2"></i> AGENDAR SERVICIO
                         </a>
-                        <a href="{{ auth()->check() && auth()->user()->hasRole('cliente') ? route('public.servicios.mine') : route('login') }}"
+                        <a href="{{ auth()->check() && auth()->user()->hasRole('cliente') ? route('public.servicios.mine') : route('login', ['redirect' => route('public.servicios.mine', [], false)]) }}"
                             class="btn btn-outline-light btn-lg px-5 mb-3" style="border-radius: 30px; opacity: 0.9;">
                             <i class="bi bi-eye mr-2"></i> VER MI SERVICIO
                         </a>
@@ -95,7 +95,7 @@
                     <h4 class="text-white font-weight-bold">¿Listo para reparar?</h4>
                     <p class="text-muted small mb-4">Agenda tu cita hoy mismo y recibe un diagnóstico gratuito en tu primera
                         visita.</p>
-                    <a href="https://wa.me/59177721275" class="btn btn-info btn-block text-white font-weight-bold py-3"
+                    <a href="https://wa.me/{{ preg_replace('/\\D+/', '', (string) config('company.whatsapp')) }}" class="btn btn-info btn-block text-white font-weight-bold py-3"
                         style="border-radius: 15px;">
                         <i class="bi bi-whatsapp mr-2"></i> CONSULTA POR WHATSAPP
                     </a>

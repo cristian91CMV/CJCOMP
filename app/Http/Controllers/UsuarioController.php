@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Cliente;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 
@@ -24,7 +27,7 @@ class UsuarioController extends Controller
      */
     public function create()
     {
-        $roles = Role::all();
+        $roles = Role::where('guard_name', 'web')->orderBy('name')->get();
         $clientes = Cliente::with('user')->orderBy('id', 'desc')->get();
 
         return view('admin.usuarios.create', compact('roles', 'clientes'));
@@ -36,73 +39,71 @@ class UsuarioController extends Controller
     public function store(Request $request)
     {
         $tipo = $request->input('tipo_usuario', 'nuevo');
+        $roleRule = Rule::exists('roles', 'name')->where('guard_name', 'web');
 
         if ($tipo === 'cliente') {
-            // Opción 2: Asignar rol a cliente existente
-            $request->validate([
+            $datos = $request->validate([
                 'cliente_id' => 'required|exists:clientes,id',
-                'rol' => 'nullable|exists:roles,name',
+                'rol' => ['nullable', $roleRule],
             ]);
 
-            try {
-                $cliente = Cliente::findOrFail($request->cliente_id);
-                $user = $cliente->user;
-
-                if ($request->filled('rol')) {
-                    $user->syncRoles([$request->rol]);
-                    $mensaje = 'Rol asignado al cliente correctamente';
-                } else {
-                    $mensaje = 'Cliente sindicado correctamente';
-                }
-
-                return redirect()->route('admin.usuarios.index')
-                    ->with('success', $mensaje);
-            } catch (\Exception $e) {
-                return back()->withErrors(['error' => 'Error al asignar rol: ' . $e->getMessage()])
-                    ->withInput();
-            }
-        } else {
-            // Opción 1: Crear nuevo usuario
-            $request->validate([
-                'name' => 'required|string|max:255',
-                'email' => 'required|email|unique:users,email',
-                'password' => 'required|string|min:8|confirmed',
-                'rol' => 'required|exists:roles,name',
-            ]);
-
-            try {
-                // Dividir nombre completo en partes
-                $nameParts = $this->splitFullName($request->name);
-                $primerNombre = explode(' ', $nameParts['nombre'])[0];
-
-                $user = User::create([
-                    'name' => $primerNombre,
-                    'email' => $request->email,
-                    'password' => Hash::make($request->password),
+            $cliente = Cliente::with('user')->findOrFail($datos['cliente_id']);
+            if (! $cliente->user) {
+                throw ValidationException::withMessages([
+                    'cliente_id' => 'El cliente seleccionado no tiene una cuenta de usuario.',
                 ]);
+            }
 
-                $user->assignRole($request->rol);
+            if (! empty($datos['rol'])) {
+                $this->assertTechnicianCanBeRemoved($cliente->user, $datos['rol']);
+                $cliente->user->syncRoles([$datos['rol']]);
+            }
 
-                // Crear registro en clientes con nombre dividido
+            return redirect()->route('admin.usuarios.index')
+                ->with('success', empty($datos['rol'])
+                    ? 'La cuenta del cliente se conserva sin cambios.'
+                    : 'Rol asignado al usuario correctamente.');
+        }
+
+        $datos = $request->validate([
+            'name' => 'required|string|max:255',
+            'usuario' => [
+                $request->input('rol') === 'cliente' ? 'required' : 'nullable',
+                'string',
+                'max:255',
+                'unique:users,username',
+            ],
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:8|confirmed',
+            'rol' => ['required', $roleRule],
+        ]);
+
+        $nameParts = $this->splitFullName($datos['name']);
+        $primerNombre = explode(' ', $nameParts['nombre'])[0];
+        $nombreUsuario = $datos['rol'] === 'tecnico' ? trim($datos['name']) : $primerNombre;
+
+        DB::transaction(function () use ($datos, $nameParts, $nombreUsuario): void {
+            $user = User::create([
+                'name' => $nombreUsuario,
+                'username' => $datos['usuario'] ?? null,
+                'email' => $datos['email'],
+                'password' => Hash::make($datos['password']),
+            ]);
+
+            $user->assignRole($datos['rol']);
+
+            if ($datos['rol'] === 'cliente') {
                 Cliente::create([
                     'user_id' => $user->id,
-                    'usuario' => $primerNombre,
                     'nombre' => $nameParts['nombre'],
                     'apellido_paterno' => $nameParts['apellido_paterno'],
                     'apellido_materno' => $nameParts['apellido_materno'],
-                    'ci_nit' => null,
-                    'expedido' => null,
-                    'telefono' => null,
-                    'direccion' => null
                 ]);
-
-                return redirect()->route('admin.usuarios.index')
-                    ->with('success', 'Usuario creado correctamente');
-            } catch (\Exception $e) {
-                return back()->withErrors(['error' => 'Error al crear usuario: ' . $e->getMessage()])
-                    ->withInput();
             }
-        }
+        });
+
+        return redirect()->route('admin.usuarios.index')
+            ->with('success', 'Usuario creado correctamente');
     }
 
     /**
@@ -120,7 +121,7 @@ class UsuarioController extends Controller
      */
     public function edit(User $usuario)
     {
-        $roles = Role::all();
+        $roles = Role::where('guard_name', 'web')->orderBy('name')->get();
         $usuario->load('roles');
 
         return view('admin.usuarios.edit', compact('usuario', 'roles'));
@@ -131,49 +132,60 @@ class UsuarioController extends Controller
      */
     public function update(Request $request, User $usuario)
     {
-        $request->validate([
+        $datos = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $usuario->id,
+            'usuario' => [
+                $request->input('rol') === 'cliente' ? 'required' : 'nullable',
+                'string',
+                'max:255',
+                Rule::unique('users', 'username')->ignore($usuario->id),
+            ],
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($usuario->id)],
             'password' => 'nullable|string|min:8|confirmed',
-            'rol' => 'required|exists:roles,name',
+            'rol' => ['required', Rule::exists('roles', 'name')->where('guard_name', 'web')],
         ]);
 
-        try {
-            // Dividir nombre completo en partes
-            $nameParts = $this->splitFullName($request->name);
-            $primerNombre = explode(' ', $nameParts['nombre'])[0];
+        if ($usuario->is(auth()->user()) && ! ($usuario->roles()->count() === 1 && $usuario->hasRole($datos['rol']))) {
+            throw ValidationException::withMessages([
+                'rol' => 'No puedes cambiar tu propio rol.',
+            ]);
+        }
 
+        $this->assertTechnicianCanBeRemoved($usuario, $datos['rol']);
+
+        $nameParts = $this->splitFullName($datos['name']);
+        $primerNombre = explode(' ', $nameParts['nombre'])[0];
+        $nombreUsuario = $datos['rol'] === 'tecnico' ? trim($datos['name']) : $primerNombre;
+
+        DB::transaction(function () use ($usuario, $datos, $nameParts, $nombreUsuario): void {
             $userData = [
-                'name' => $primerNombre,
-                'email' => $request->email,
+                'name' => $nombreUsuario,
+                'email' => $datos['email'],
             ];
-
-            if ($request->filled('password')) {
-                $userData['password'] = Hash::make($request->password);
+            if (array_key_exists('usuario', $datos)) {
+                $userData['username'] = $datos['usuario'];
+            }
+            if (! empty($datos['password'])) {
+                $userData['password'] = Hash::make($datos['password']);
             }
 
             $usuario->update($userData);
+            $usuario->syncRoles([$datos['rol']]);
 
-            // Actualizar rol
-            $usuario->syncRoles([$request->rol]);
+            if ($datos['rol'] === 'cliente') {
+                $usuario->cliente()->updateOrCreate(
+                    ['user_id' => $usuario->id],
+                    [
+                        'nombre' => $nameParts['nombre'],
+                        'apellido_paterno' => $nameParts['apellido_paterno'],
+                        'apellido_materno' => $nameParts['apellido_materno'],
+                    ]
+                );
+            }
+        });
 
-            // Sincronizar nombre en tabla clientes
-            $usuario->cliente()->updateOrCreate(
-                ['user_id' => $usuario->id],
-                [
-                    'usuario' => $primerNombre,
-                    'nombre' => $nameParts['nombre'],
-                    'apellido_paterno' => $nameParts['apellido_paterno'],
-                    'apellido_materno' => $nameParts['apellido_materno'],
-                ]
-            );
-
-            return redirect()->route('admin.usuarios.index')
-                ->with('success', 'Usuario actualizado correctamente');
-        } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Error al actualizar usuario: ' . $e->getMessage()])
-                ->withInput();
-        }
+        return redirect()->route('admin.usuarios.index')
+            ->with('success', 'Usuario actualizado correctamente');
     }
 
     /**
@@ -186,14 +198,29 @@ class UsuarioController extends Controller
             return back()->withErrors(['error' => 'No puedes eliminarte a ti mismo']);
         }
 
-        try {
-            $usuario->delete();
-
-            return redirect()->route('admin.usuarios.index')
-                ->with('success', 'Usuario eliminado correctamente');
-        } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Error al eliminar usuario: ' . $e->getMessage()]);
+        if ($usuario->serviciosAsignados()->withTrashed()->exists()) {
+            return back()->withErrors([
+                'error' => 'Reasigna o desasigna sus servicios antes de eliminar este técnico.',
+            ]);
         }
+
+        if ($usuario->cliente?->servicios()->withTrashed()->exists()) {
+            return back()->withErrors([
+                'error' => 'No se puede eliminar una cuenta con servicios técnicos históricos.',
+            ]);
+        }
+
+        $cliente = $usuario->cliente;
+        if ($cliente && ($cliente->ventas()->exists() || $cliente->pedidos()->exists())) {
+            return back()->withErrors([
+                'error' => 'No se puede eliminar una cuenta con compras o pedidos registrados.',
+            ]);
+        }
+
+        $usuario->delete();
+
+        return redirect()->route('admin.usuarios.index')
+            ->with('success', 'Usuario eliminado correctamente');
     }
 
     /**
@@ -205,31 +232,45 @@ class UsuarioController extends Controller
             return response()->json(['error' => 'No puedes cambiar tu propio rol'], 403);
         }
 
-        $request->validate([
-            'rol' => 'required|exists:roles,name',
+        $datos = $request->validate([
+            'rol' => ['required', Rule::exists('roles', 'name')->where('guard_name', 'web')],
         ]);
 
-        try {
-            $usuario->syncRoles([$request->rol]);
+        $this->assertTechnicianCanBeRemoved($usuario, $datos['rol']);
+        DB::transaction(function () use ($usuario, $datos): void {
+            $usuario->syncRoles([$datos['rol']]);
 
-            // Sincronizar nombre en tabla clientes
+            if ($datos['rol'] !== 'cliente' || $usuario->cliente) {
+                return;
+            }
+
             $nameParts = $this->splitFullName($usuario->name);
             $usuario->cliente()->updateOrCreate(
                 ['user_id' => $usuario->id],
                 [
-                    'usuario' => $usuario->name,
                     'nombre' => $nameParts['nombre'],
                     'apellido_paterno' => $nameParts['apellido_paterno'],
                     'apellido_materno' => $nameParts['apellido_materno'],
                 ]
             );
+        });
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Rol actualizado correctamente',
+        return response()->json([
+            'success' => true,
+            'message' => 'Rol actualizado correctamente',
+        ]);
+    }
+
+    private function assertTechnicianCanBeRemoved(User $usuario, string $newRole): void
+    {
+        if (
+            $usuario->hasRole('tecnico')
+            && $newRole !== 'tecnico'
+            && $usuario->serviciosAsignados()->withTrashed()->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'rol' => 'Reasigna o desasigna sus servicios antes de cambiar el rol del técnico.',
             ]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Error al cambiar rol: ' . $e->getMessage()], 500);
         }
     }
 

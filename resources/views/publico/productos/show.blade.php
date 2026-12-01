@@ -12,8 +12,6 @@
                     <h1 class="hero-title text-shadow">{{ strtoupper($producto->nombre) }}</h1>
                     <div class="d-flex align-items-center mt-3 gap-3">
                         <span class="badge badge-outline-cyan px-3 py-2 rounded-pill">{{ $producto->marca }}</span>
-                        <span class="text-white opacity-75">/</span>
-                        <span class="text-white opacity-75 font-weight-light">{{ $producto->modelo }}</span>
                     </div>
                 </div>
                 <div class="col-lg-4" data-aos="fade-left">
@@ -25,6 +23,19 @@
     </div>
 
     <section class="container mt-n5 pb-5">
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+
         <div class="card shadow-2xl border-0 overflow-hidden"
             style="border-radius: 30px; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(20px);">
             <div class="card-body p-0">
@@ -37,7 +48,8 @@
                                 @if ($producto->imagen)
                                     <img src="{{ asset('storage/' . $producto->imagen) }}" alt="{{ $producto->nombre }}"
                                         class="img-fluid main-product-image transition-all hover-zoom" id="mainImage"
-                                        style="max-height: 400px; width: 100%; object-fit: contain;">
+                                        style="max-height: 400px; width: 100%; object-fit: contain;"
+                                        decoding="async" fetchpriority="high">
                                 @else
                                     <div
                                         class="p-5 bg-light rounded-xl text-muted text-center h-100 d-flex flex-column justify-content-center">
@@ -46,13 +58,6 @@
                                     </div>
                                 @endif
 
-                                <!-- Badge de Estado (Nuevo/Usado) -->
-                                <div class="position-absolute" style="top: 0; left: 0;">
-                                    <span
-                                        class="badge {{ $producto->estado_condicion == 'nuevo' ? 'bg-info' : 'bg-secondary' }} text-white px-3 py-2 rounded-lg shadow-sm">
-                                        {{ strtoupper($producto->estado_condicion ?? 'NUEVO') }}
-                                    </span>
-                                </div>
                             </div>
 
                             <!-- Miniaturas (Simuladas si solo hay una) -->
@@ -62,7 +67,8 @@
                                         data-src="{{ asset('storage/' . $imagen->ruta) }}" onclick="changeImage(this, this.dataset.src)">
                                         <img src="{{ asset('storage/' . $imagen->ruta) }}" class="img-fluid rounded"
                                             alt="{{ $producto->nombre }} - imagen {{ $loop->iteration }}"
-                                            style="width: 60px; height: 60px; object-fit: cover;">
+                                            style="width: 60px; height: 60px; object-fit: cover;"
+                                            loading="lazy" decoding="async">
                                     </button>
                                 @endforeach
                             </div>
@@ -74,18 +80,12 @@
                         <div class="mb-auto">
                             <div class="d-flex justify-content-between align-items-start mb-3">
                                 <div>
-                                    <span class="text-cyan small font-weight-bold text-uppercase tracking-wider">SKU:
-                                        {{ $producto->sku }}</span>
                                     <h2 class="font-weight-bold text-white mt-1">{{ $producto->nombre }}</h2>
                                 </div>
                                 <div class="text-right">
-                                    @if ($producto->stock_disponible > $producto->stock_seguridad)
+                                    @if ($producto->stock_disponible > 0)
                                         <span class="badge badge-success px-3 py-2 rounded-pill shadow-sm">
                                             <i class="bi bi-check2-circle mr-1"></i> DISPONIBLE
-                                        </span>
-                                    @elseif($producto->stock_disponible > 0)
-                                        <span class="badge badge-warning px-3 py-2 rounded-pill shadow-sm">
-                                            <i class="bi bi-exclamation-triangle mr-1"></i> STOCK BAJO
                                         </span>
                                     @else
                                         <span class="badge badge-danger px-3 py-2 rounded-pill shadow-sm">
@@ -101,10 +101,6 @@
                                     {{ number_format($producto->precio, 2) }} <small class="h4">Bs.</small>
                                 </h1>
                             </div>
-
-                            <p class="text-white opacity-75 mb-4" style="line-height: 1.7; font-size: 1.05rem;">
-                                {{ $producto->descripcion ?: 'Este producto tecnológico de alta gama ofrece el rendimiento y la confiabilidad que necesitas para tus tareas diarias o profesionales.' }}
-                            </p>
 
                             <div class="technical-specs mb-5">
                                 <div class="row">
@@ -136,12 +132,54 @@
 
                         <div class="action-buttons">
                             @if ($producto->stock_disponible > 0)
-                                <div class="row justify-content-center">
-                                    <div class="col-12 col-md-8">
-                                        <button id="btnReservar"
-                                            class="btn btn-outline-success btn-lg w-100 rounded-pill py-3 px-4 font-weight-bold transition-all hover-bg-success shadow-lg hover-scale">
-                                            <i class="bi bi-whatsapp mr-2"></i> RESERVAR POR WHATSAPP
-                                        </button>
+                                <div class="row">
+                                    <div class="col-12 col-lg-6 mb-2">
+                                        @php
+                                            $reserveLoginUrl = route('login', [
+                                                'redirect' => route('public.productos.show', ['producto' => $producto, 'intent' => 'reserve'], false),
+                                            ]);
+                                        @endphp
+                                        @auth
+                                            @if (auth()->user()->hasRole('cliente'))
+                                                <form action="{{ route('productos.reservar', $producto) }}" method="POST" target="_blank">
+                                                    @csrf
+                                                    <button id="btnReservar" type="submit"
+                                                        class="btn btn-outline-success btn-lg w-100 rounded-pill py-3 px-3 font-weight-bold transition-all hover-bg-success shadow-lg hover-scale">
+                                                        <i class="bi bi-whatsapp mr-2"></i> SOLICITAR RESERVA POR WHATSAPP
+                                                    </button>
+                                                </form>
+                                                <small class="form-text text-muted mt-2">
+                                                    Env&iacute;a el mensaje con el c&oacute;digo en WhatsApp. Si cierras el chat, no se aparta stock.
+                                                    Revisa o cancela la solicitud en <a href="{{ route('cliente.reservas.index') }}">Mis reservas</a>.
+                                                </small>
+                                            @else
+                                                <a href="{{ $reserveLoginUrl }}" class="btn btn-outline-success btn-lg w-100 rounded-pill py-3 px-3 font-weight-bold">
+                                                    <i class="bi bi-whatsapp mr-2"></i> SOLICITAR RESERVA POR WHATSAPP
+                                                </a>
+                                            @endif
+                                        @else
+                                            <a href="{{ $reserveLoginUrl }}" class="btn btn-outline-success btn-lg w-100 rounded-pill py-3 px-3 font-weight-bold">
+                                                <i class="bi bi-whatsapp mr-2"></i> SOLICITAR RESERVA POR WHATSAPP
+                                            </a>
+                                        @endauth
+                                    </div>
+                                    <div class="col-12 col-lg-6 mb-2">
+                                        @auth
+                                            @if (auth()->user()->hasRole('cliente'))
+                                                <button type="button" class="btn btn-info btn-lg text-white w-100 rounded-pill py-3 px-3 font-weight-bold"
+                                                    data-toggle="modal" data-target="#modalCompra">
+                                                    <i class="bi bi-credit-card mr-2"></i> COMPRAR CON YAPE
+                                                </button>
+                                            @else
+                                                <a href="{{ route('login', ['redirect' => route('public.productos.show', ['producto' => $producto, 'intent' => 'buy'], false)]) }}" class="btn btn-info btn-lg text-white w-100 rounded-pill py-3 px-3 font-weight-bold">
+                                                    <i class="bi bi-credit-card mr-2"></i> COMPRAR CON YAPE
+                                                </a>
+                                            @endif
+                                        @else
+                                            <a href="{{ route('login', ['redirect' => route('public.productos.show', ['producto' => $producto, 'intent' => 'buy'], false)]) }}" class="btn btn-info btn-lg text-white w-100 rounded-pill py-3 px-3 font-weight-bold">
+                                                <i class="bi bi-credit-card mr-2"></i> COMPRAR CON YAPE
+                                            </a>
+                                        @endauth
                                     </div>
                                 </div>
                             @else
@@ -150,6 +188,75 @@
                                 </button>
                             @endif
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modalCompra" tabindex="-1" role="dialog" aria-labelledby="modalCompraTitulo"
+            aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title font-weight-bold" id="modalCompraTitulo">Comprar con Yape</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        @if (is_file(public_path(config('company.yape_qr_image'))))
+                            <div class="text-center mb-3">
+                                <img src="{{ asset(config('company.yape_qr_image')) }}" alt="Código QR de Yape de CJ COMP"
+                                    loading="lazy" decoding="async"
+                                    class="img-fluid rounded border p-2" style="max-height: 280px;">
+                            </div>
+                            <p class="text-dark">Paga <strong>{{ number_format($producto->precio, 2) }} Bs</strong> y sube el comprobante para que el administrador confirme tu compra.</p>
+                            @php
+                                $perfilCliente = auth()->user()?->cliente;
+                                $nombreFiscal = $perfilCliente
+                                    ? trim(implode(' ', array_filter([
+                                        $perfilCliente->nombre,
+                                        $perfilCliente->apellido_paterno,
+                                        $perfilCliente->apellido_materno,
+                                    ])))
+                                    : '';
+                            @endphp
+                            <form action="{{ route('cliente.productos.comprar', $producto) }}" method="POST"
+                                enctype="multipart/form-data" id="formCompraProducto"
+                                data-swal-confirm="Se enviará tu comprobante al administrador para revisar el pago."
+                                data-swal-title="¿Enviar compra para aprobación?">
+                                @csrf
+                                <div class="form-group">
+                                    <label for="razon-social">Nombre o razón social</label>
+                                    <input id="razon-social" type="text" name="razon_social" class="form-control"
+                                        maxlength="255" value="{{ old('razon_social', $perfilCliente?->datosFiscales?->razon_social ?? $nombreFiscal) }}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="nit-factura">NIT</label>
+                                    <input id="nit-factura" type="text" name="nit" class="form-control"
+                                        maxlength="30" value="{{ old('nit', $perfilCliente?->datosFiscales?->nit) }}"
+                                        placeholder="Escribe 0 si corresponde a consumidor final" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="metodo-pago">Método de pago</label>
+                                    <input id="metodo-pago" type="text" class="form-control" value="Yape" readonly>
+                                </div>
+                                <input type="hidden" name="metodo_pago" value="Yape">
+                                <div class="form-group">
+                                    <label for="comprobante-pago">Comprobante de pago</label>
+                                    <input id="comprobante-pago" type="file" name="comprobante" class="form-control-file"
+                                        accept="image/jpeg,image/png,application/pdf" required>
+                                    <small class="form-text text-muted">JPG, PNG o PDF. Máximo 5 MB.</small>
+                                </div>
+                                <button type="submit" class="btn btn-info text-white btn-block rounded-pill">
+                                    Enviar comprobante
+                                </button>
+                            </form>
+                        @else
+                            <div class="alert alert-warning mb-0">
+                                El código QR de Yape todavía no está configurado. Por favor, intenta más tarde.
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -225,43 +332,42 @@
 
     @auth
         <script>
-            document.getElementById('btnReservar')?.addEventListener('click', function() {
-                const btn = this;
-                btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm mr-2"></span> Reservando...';
+            document.getElementById('formCompraProducto')?.addEventListener('submit', function(event) {
+                const form = this;
+                if (form.dataset.confirmed === 'true') return;
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'question',
+                    title: form.dataset.swalTitle,
+                    text: form.dataset.swalConfirm,
+                    showCancelButton: true,
+                    confirmButtonText: 'Enviar comprobante',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#06b6d4',
+                    cancelButtonColor: '#64748b'
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        form.dataset.confirmed = 'true';
+                        form.submit();
+                    }
+                });
+            });
 
-                fetch("{{ route('productos.reservar', $producto->id) }}", {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json'
-                        }
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            window.open(data.redirect_url, '_blank');
-                            location.reload(); // Recargar para actualizar stock en UI
-                        } else {
-                            alert('Error: ' + data.message);
-                            btn.disabled = false;
-                            btn.innerHTML = '<i class="bi bi-whatsapp me-2"></i> Reservar por WhatsApp';
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Ocurrió un error al procesar la reserva.');
-                        btn.disabled = false;
-                        btn.innerHTML = '<i class="bi bi-whatsapp me-2"></i> Reservar por WhatsApp';
-                    });
-            });
-        </script>
-    @else
-        <script>
-            document.getElementById('btnReservar')?.addEventListener('click', () => {
-                window.location.href = "{{ route('login') }}";
-            });
+            @if (auth()->user()->hasRole('cliente'))
+                const intent = new URLSearchParams(window.location.search).get('intent');
+                if (intent === 'buy' && window.jQuery) {
+                    window.jQuery('#modalCompra').modal('show');
+                }
+            @endif
+
+            @if ($errors->any())
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Revisa los datos',
+                    text: @json($errors->first()),
+                    confirmButtonColor: '#06b6d4'
+                });
+            @endif
         </script>
     @endauth
 @endsection

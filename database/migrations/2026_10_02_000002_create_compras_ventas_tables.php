@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('compras', function (Blueprint $table) {
-            $table->increments('id');
+            $table->bigIncrements('id');
             $table->unsignedInteger('user_id');
             $table->foreign('user_id')->references('id')->on('users')->restrictOnDelete();
             $table->string('proveedor_nombre');
@@ -24,7 +24,7 @@ return new class extends Migration
         });
 
         Schema::create('ventas', function (Blueprint $table) {
-            $table->increments('id');
+            $table->bigIncrements('id');
             $table->unsignedInteger('user_id');
             $table->foreign('user_id')->references('id')->on('users')->restrictOnDelete();
             $table->unsignedInteger('cliente_id')->nullable();
@@ -41,8 +41,8 @@ return new class extends Migration
         });
 
         Schema::create('detalle_compra', function (Blueprint $table) {
-            $table->increments('id');
-            $table->unsignedInteger('compra_id');
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('compra_id');
             $table->foreign('compra_id')->references('id')->on('compras')->restrictOnDelete();
             $table->unsignedInteger('producto_id');
             $table->foreign('producto_id')->references('id')->on('productos')->restrictOnDelete();
@@ -53,8 +53,8 @@ return new class extends Migration
         });
 
         Schema::create('detalle_venta', function (Blueprint $table) {
-            $table->increments('id');
-            $table->unsignedInteger('venta_id');
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('venta_id');
             $table->foreign('venta_id')->references('id')->on('ventas')->restrictOnDelete();
             $table->unsignedInteger('producto_id');
             $table->foreign('producto_id')->references('id')->on('productos')->restrictOnDelete();

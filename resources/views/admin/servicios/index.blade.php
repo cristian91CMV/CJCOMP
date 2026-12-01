@@ -2,6 +2,7 @@
 
 @section('contenido')
     @include('layouts.estilo')
+    @php $esTecnico = auth()->user()->hasRole('tecnico'); @endphp
 
     <div class="hero-custom">
         <div class="shape-blob" style="top: -100px; left: -100px;"></div>
@@ -37,7 +38,7 @@
                                 Listado de Servicios
                             </h4>
                             <span class="d-none d-md-inline mx-3">—</span>
-                            <a href="{{ route('admin.servicios.create') }}"
+                            <a href="{{ $esTecnico ? route('tecnico.servicios.create') : route('admin.servicios.create') }}"
                                 class="btn btn-info text-white rounded-pill px-4 shadow-sm font-weight-bold">
                                 <i class="bi bi-plus-circle-fill mr-2"></i> NUEVO SERVICIO
                             </a>
@@ -55,8 +56,10 @@
     </section>
 
     <!-- Formulario oculto para eliminar -->
-    <form id="formEliminar" method="POST" style="display: none;">
-        @csrf
-        @method('DELETE')
-    </form>
+    @unless ($esTecnico)
+        <form id="formEliminar" method="POST" style="display: none;">
+            @csrf
+            @method('DELETE')
+        </form>
+    @endunless
 @endsection

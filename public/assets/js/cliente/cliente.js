@@ -27,6 +27,7 @@ window.verificarPassword = function (evt) {
         .then((response) => response.json())
         .then((data) => {
             if (data.success) {
+                document.getElementById("current_password_verified").value = password;
                 document
                     .getElementById("pasoVerificacion")
                     .classList.add("d-none");

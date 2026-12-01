@@ -41,6 +41,14 @@
                             <div class="col-12 col-md-6">
                                 <div class="info-box">
                                     <label class="text-muted small font-weight-bold">
+                                        <i class="bi bi-person-badge text-info mr-1"></i>NOMBRE DE USUARIO
+                                    </label>
+                                    <p class="text-dark font-weight-bold">{{ $usuario->username ?? '-' }}</p>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="info-box">
+                                    <label class="text-muted small font-weight-bold">
                                         <i class="bi bi-hash text-info mr-1"></i>ID
                                     </label>
                                     <p class="text-dark font-weight-bold">{{ $usuario->id }}</p>
@@ -65,7 +73,7 @@
                                     <div>
                                         @foreach ($usuario->roles as $rol)
                                             <span class="badge badge-info badge-pill px-3 py-2 text-white font-weight-bold">
-                                                {{ strtoupper($rol->name) }}
+                                                {{ match ($rol->name) { 'admin' => 'ADMINISTRADOR', 'tecnico' => 'TÉCNICO', 'cliente' => 'CLIENTE', default => strtoupper($rol->name) } }}
                                             </span>
                                         @endforeach
                                     </div>

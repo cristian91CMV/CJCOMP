@@ -2,6 +2,13 @@
 
 @section('contenido')
     @include('layouts.estilo')
+    @php
+        $stockInicial = (int) old('stock', 0);
+        $serialesIniciales = old('seriales', []);
+        $serialesIniciales = is_array($serialesIniciales)
+            ? array_values($serialesIniciales)
+            : (preg_split('/\R/u', (string) $serialesIniciales) ?: []);
+    @endphp
 
     <div class="hero-custom">
         <div class="shape-blob" style="top: -100px; left: -100px;"></div>
@@ -72,70 +79,12 @@
                                             placeholder="Ej: Procesador Intel Core i7" value="{{ old('nombre') }}" required>
                                     </div>
 
-                                    <div class="row">
-                                        <div class="col-12 col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-upc text-info mr-1"></i>SKU
-                                                    <span class="text-danger">*</span>
-                                                </label>
-                                                <input type="text" name="sku" class="form-control"
-                                                    placeholder="Ej: LAP-001" value="{{ old('sku') }}" required>
-                                            </div>
-                                        </div>
-                                        <div class="col-12 col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-tag text-info mr-1"></i>Categoría ABC
-                                                </label>
-                                                <select name="categoria_abc" class="form-control">
-                                                    <option value=""
-                                                        {{ old('categoria_abc') == '' ? 'selected' : '' }}>Seleccionar...
-                                                    </option>
-                                                    <option value="A"
-                                                        {{ old('categoria_abc') == 'A' ? 'selected' : '' }}>A (Alta
-                                                        Rotación)</option>
-                                                    <option value="B"
-                                                        {{ old('categoria_abc') == 'B' ? 'selected' : '' }}>B (Media
-                                                        Rotación)</option>
-                                                    <option value="C"
-                                                        {{ old('categoria_abc') == 'C' ? 'selected' : '' }}>C (Baja
-                                                        Rotación)</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-12 col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-gear text-info mr-1"></i>Modelo
-                                                    <span class="text-danger">*</span>
-                                                </label>
-                                                <input type="text" name="modelo" class="form-control"
-                                                    placeholder="Ej: i7-13700K" value="{{ old('modelo') }}" required>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12 col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-building text-info mr-1"></i>Marca
-                                                </label>
-                                                <input type="text" name="marca" class="form-control"
-                                                    placeholder="Ej: Intel" value="{{ old('marca') }}">
-                                            </div>
-                                        </div>
-                                    </div>
-
                                     <div class="form-group">
                                         <label class="font-weight-bold">
-                                            <i class="bi bi-textarea-t text-info mr-1"></i>Descripción
+                                            <i class="bi bi-building text-info mr-1"></i>Marca
                                         </label>
-                                        <textarea name="descripcion" class="form-control" rows="4"
-                                            placeholder="Describe las características principales del producto...">{{ old('descripcion') }}</textarea>
-                                        <small class="form-text text-muted">Máximo 1000 caracteres</small>
+                                        <input type="text" name="marca" class="form-control"
+                                            placeholder="Ej: Intel" value="{{ old('marca') }}">
                                     </div>
 
                                     <div class="row">
@@ -159,38 +108,34 @@
                                         <div class="col-12 col-md-6">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">
-                                                    <i class="bi bi-box-seam text-warning mr-1"></i>Stock Físico Inicial
+                                                    <i class="bi bi-box-seam text-warning mr-1"></i>Stock Inicial
                                                     <span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" name="stock_fisico" class="form-control"
-                                                    placeholder="0" min="0" value="{{ old('stock_fisico') }}"
+                                                <input type="number" name="stock" class="form-control"
+                                                    id="stock-inicial"
+                                                    placeholder="0" min="0" value="{{ old('stock', 0) }}"
                                                     required>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="row">
-                                        <div class="col-12 col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-shield-lock text-danger mr-1"></i>Stock de Seguridad
-                                                </label>
-                                                <input type="number" name="stock_seguridad" class="form-control"
-                                                    placeholder="0" min="0"
-                                                    value="{{ old('stock_seguridad', 0) }}">
-                                            </div>
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">
+                                            <i class="bi bi-upc-scan text-info mr-1"></i>Números de serie
+                                        </label>
+                                        <div id="seriales-iniciales" class="row">
+                                            @for ($indice = 0; $indice < $stockInicial; $indice++)
+                                                <div class="col-md-6 form-group">
+                                                    <label for="serial-inicial-{{ $indice }}">Serie {{ $indice + 1 }}</label>
+                                                    <input id="serial-inicial-{{ $indice }}" type="text" name="seriales[]"
+                                                        class="form-control" value="{{ $serialesIniciales[$indice] ?? '' }}"
+                                                        maxlength="255" required>
+                                                </div>
+                                            @endfor
                                         </div>
-
-                                        <div class="col-12 col-md-6">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">
-                                                    <i class="bi bi-reception-2 text-primary mr-1"></i>Punto de Reorden
-                                                </label>
-                                                <input type="number" name="punto_reorden" class="form-control"
-                                                    placeholder="0" min="0"
-                                                    value="{{ old('punto_reorden', 0) }}">
-                                            </div>
-                                        </div>
+                                        <small class="form-text text-muted">
+                                            Se genera un campo por cada unidad del stock inicial.
+                                        </small>
                                     </div>
                                 </div>
 
@@ -210,13 +155,7 @@
                                             Formatos: JPG, JPEG, PNG. Máx 2MB
                                         </small>
 
-                                        <!-- Preview de la imagen -->
-                                        <div class="text-center">
-                                            <img id="preview-imagen-producto"
-                                                src="{{ asset('assets/img/misc/placeholder.svg') }}"
-                                                class="img-fluid rounded shadow"
-                                                style="max-height: 250px; object-fit: contain; border: 2px dashed #ddd; padding: 10px;">
-                                        </div>
+                                        <div id="preview-imagenes-producto" class="row"></div>
                                     </div>
                                 </div>
                             </div>
@@ -244,11 +183,55 @@
 @section('js')
     <script src="{{ asset('assets/js/producto/productos.js') }}"></script>
     <script>
-        // Actualizar texto del custom-file-input
-        document.querySelector('.custom-file-input').addEventListener('change', function(e) {
-            const fileName = e.target.files[0]?.name || 'Seleccionar archivo...';
-            const label = e.target.nextElementSibling;
-            label.textContent = fileName;
+        const stockInicial = document.getElementById('stock-inicial');
+        const camposSeriales = document.getElementById('seriales-iniciales');
+        const seriesIniciales = @json($serialesIniciales);
+
+        function actualizarCamposSeriales() {
+            const cantidad = Math.max(0, Number(stockInicial.value) || 0);
+            const actuales = Array.from(camposSeriales.querySelectorAll('input')).map(input => input.value);
+            camposSeriales.replaceChildren();
+
+            for (let indice = 0; indice < cantidad; indice++) {
+                const columna = document.createElement('div');
+                columna.className = 'col-md-6 form-group';
+                const etiqueta = document.createElement('label');
+                etiqueta.htmlFor = `serial-inicial-${indice}`;
+                etiqueta.textContent = `Serie ${indice + 1}`;
+                const campo = document.createElement('input');
+                campo.id = `serial-inicial-${indice}`;
+                campo.name = 'seriales[]';
+                campo.type = 'text';
+                campo.maxLength = 255;
+                campo.required = true;
+                campo.className = 'form-control';
+                campo.value = actuales[indice] ?? seriesIniciales[indice] ?? '';
+                columna.append(etiqueta, campo);
+                camposSeriales.append(columna);
+            }
+        }
+
+        stockInicial.addEventListener('input', actualizarCamposSeriales);
+
+        document.getElementById('imagen-producto').addEventListener('change', function() {
+            const label = this.nextElementSibling;
+            const files = Array.from(this.files);
+            label.textContent = files.length ? `${files.length} imágenes seleccionadas` : 'Seleccionar archivo...';
+            const previews = document.getElementById('preview-imagenes-producto');
+            previews.replaceChildren();
+
+            files.forEach(file => {
+                const column = document.createElement('div');
+                column.className = 'col-6 mb-2';
+                const image = document.createElement('img');
+                image.src = URL.createObjectURL(file);
+                image.alt = file.name;
+                image.className = 'img-fluid rounded shadow';
+                image.style.maxHeight = '120px';
+                image.style.objectFit = 'contain';
+                column.append(image);
+                previews.append(column);
+            });
         });
     </script>
 @endsection

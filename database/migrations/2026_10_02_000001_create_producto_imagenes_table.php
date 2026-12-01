@@ -11,7 +11,7 @@ return new class extends Migration
     {
         Schema::create('producto_imagenes', function (Blueprint $table) {
             $table->increments('id');
-            $table->unsignedBigInteger('producto_id');
+            $table->unsignedInteger('producto_id');
             $table->foreign('producto_id')->references('id')->on('productos')->cascadeOnDelete();
             $table->string('ruta');
             $table->unsignedInteger('orden')->default(0);

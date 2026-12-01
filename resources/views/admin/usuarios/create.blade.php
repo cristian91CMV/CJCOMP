@@ -17,7 +17,7 @@
         <div class="card shadow-lg border-0" style="border-radius: 20px;">
             <div class="card-header bg-white py-4">
                 <h4 class="mb-0 font-weight-bold text-dark">
-                    <i class="bi bi-person-plus text-info mr-2"></i>Agregar Usuario o Cliente como Admin
+                    <i class="bi bi-person-plus text-info mr-2"></i>Crear usuarios y asignar roles
                 </h4>
             </div>
             <div class="card-body p-5">
@@ -41,13 +41,13 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="nuevo-tab" data-toggle="tab" data-target="#nuevo"
                             type="button" role="tab" aria-controls="nuevo" aria-selected="true">
-                            <i class="bi bi-person-plus mr-2"></i>Crear Nuevo Usuario
+                            <i class="bi bi-person-plus mr-2"></i>Crear cuenta
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="cliente-tab" data-toggle="tab" data-target="#cliente"
                             type="button" role="tab" aria-controls="cliente" aria-selected="false">
-                            <i class="bi bi-person-check mr-2"></i>Convertir Cliente en Admin
+                            <i class="bi bi-person-check mr-2"></i>Asignar rol a un cliente
                         </button>
                     </li>
                 </ul>
@@ -55,7 +55,7 @@
                 <div class="tab-content" id="usuarioTabContent">
                     <!-- Tab 1: Crear Nuevo Usuario -->
                     <div class="tab-pane fade show active" id="nuevo" role="tabpanel" aria-labelledby="nuevo-tab">
-                        <form action="{{ route('admin.usuarios.store') }}" method="POST">
+                        <form action="{{ route('admin.usuarios.store') }}" method="POST" data-disable-on-submit>
                             @csrf
                             <input type="hidden" name="tipo_usuario" value="nuevo">
 
@@ -69,6 +69,20 @@
                                             class="form-control @error('name') is-invalid @enderror"
                                             placeholder="Ej: Juan Pérez" value="{{ old('name') }}" required>
                                         @error('name')
+                                            <span class="invalid-feedback d-block">{{ $message }}</span>
+                                        @enderror
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">
+                                            <i class="bi bi-person-badge text-info mr-1"></i>Nombre de usuario (solo para clientes)
+                                        </label>
+                                        <input type="text" name="usuario"
+                                            class="form-control @error('usuario') is-invalid @enderror"
+                                            value="{{ old('usuario') }}">
+                                        @error('usuario')
                                             <span class="invalid-feedback d-block">{{ $message }}</span>
                                         @enderror
                                     </div>
@@ -95,8 +109,9 @@
                                         <label class="font-weight-bold">
                                             <i class="bi bi-key text-info mr-1"></i>Contraseña *
                                         </label>
-                                        <input type="password" name="password"
-                                            class="form-control @error('password') is-invalid @enderror" required>
+                                        <x-password-input name="password"
+                                            class="@error('password') is-invalid @enderror" required
+                                            autocomplete="new-password" />
                                         <small class="form-text text-muted">Mínimo 8 caracteres</small>
                                         @error('password')
                                             <span class="invalid-feedback d-block">{{ $message }}</span>
@@ -109,9 +124,9 @@
                                         <label class="font-weight-bold">
                                             <i class="bi bi-key-fill text-info mr-1"></i>Confirmar Contraseña *
                                         </label>
-                                        <input type="password" name="password_confirmation"
-                                            class="form-control @error('password_confirmation') is-invalid @enderror"
-                                            required>
+                                        <x-password-input name="password_confirmation"
+                                            class="@error('password_confirmation') is-invalid @enderror" required
+                                            autocomplete="new-password" />
                                         @error('password_confirmation')
                                             <span class="invalid-feedback d-block">{{ $message }}</span>
                                         @enderror
@@ -133,7 +148,7 @@
                                             @foreach ($roles as $rol)
                                                 <option value="{{ $rol->name }}"
                                                     {{ old('rol') == $rol->name ? 'selected' : '' }}>
-                                                    {{ ucfirst($rol->name) }}
+                                                    {{ match ($rol->name) { 'admin' => 'Administrador', 'tecnico' => 'Técnico', 'cliente' => 'Cliente', default => ucfirst($rol->name) } }}
                                                 </option>
                                             @endforeach
                                         </select>
@@ -157,9 +172,9 @@
                         </form>
                     </div>
 
-                    <!-- Tab 2: Convertir Cliente en Admin -->
+                    <!-- Tab 2: Asignar rol a una cuenta de cliente -->
                     <div class="tab-pane fade" id="cliente" role="tabpanel" aria-labelledby="cliente-tab">
-                        <form action="{{ route('admin.usuarios.store') }}" method="POST">
+                        <form action="{{ route('admin.usuarios.store') }}" method="POST" data-disable-on-submit>
                             @csrf
                             <input type="hidden" name="tipo_usuario" value="cliente">
 
@@ -193,7 +208,7 @@
                                 <div class="col-12">
                                     <div class="form-group">
                                         <label class="font-weight-bold">
-                                            <i class="bi bi-shield-lock text-info mr-1"></i>Rol (Opcional)
+                                            <i class="bi bi-shield-lock text-info mr-1"></i>Nuevo rol (opcional)
                                         </label>
                                         <select name="rol"
                                             class="form-control @error('rol') is-invalid @enderror">
@@ -201,11 +216,11 @@
                                             @foreach ($roles as $rol)
                                                 <option value="{{ $rol->name }}"
                                                     {{ old('rol') == $rol->name ? 'selected' : '' }}>
-                                                    {{ ucfirst($rol->name) }}
+                                                    {{ match ($rol->name) { 'admin' => 'Administrador', 'tecnico' => 'Técnico', 'cliente' => 'Cliente', default => ucfirst($rol->name) } }}
                                                 </option>
                                             @endforeach
                                         </select>
-                                        <small class="form-text text-muted">Si dejas vacío, no se asignará rol adicional.</small>
+                                        <small class="form-text text-muted">Si dejas vacío, se conservará el rol actual.</small>
                                         @error('rol')
                                             <span class="invalid-feedback d-block">{{ $message }}</span>
                                         @enderror
@@ -236,4 +251,3 @@
         </div>
     </section>
 @endsection
-

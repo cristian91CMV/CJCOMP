@@ -19,7 +19,8 @@
 
         <div class="form-group">
             <label class="text-muted small">Contraseña</label>
-            <input type="password" class="form-control @error('password') is-invalid @enderror" name="password" required>
+            <x-password-input class="@error('password') is-invalid @enderror" name="password" required
+                autocomplete="current-password" />
             @error('password')
                 <span class="invalid-feedback">{{ $message }}</span>
             @enderror

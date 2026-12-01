@@ -11,13 +11,22 @@ class ProductoItem extends Model
 
     protected $fillable = [
         'producto_id',
+        'venta_id',
         'numero_serie',
         'estado',
-        'nota'
+        'nota',
+        'costo_unitario',
     ];
+
+    protected $casts = ['costo_unitario' => 'decimal:4'];
 
     public function producto(): BelongsTo
     {
         return $this->belongsTo(Producto::class);
+    }
+
+    public function venta(): BelongsTo
+    {
+        return $this->belongsTo(Venta::class);
     }
 }

@@ -25,9 +25,16 @@ class ClienteController extends Controller
     /**
      * Mostrar formulario de creación
      */
-    public function create()
+    public function create(Request $request)
     {
-        return view('admin.clientes.create');
+        $isTechnician = $request->user()->hasRole('tecnico');
+        $context = $isTechnician ? $request->query('context', 'venta') : null;
+
+        if ($isTechnician && ! in_array($context, ['venta', 'servicio'], true)) {
+            abort(404);
+        }
+
+        return view('admin.clientes.create', compact('isTechnician', 'context'));
     }
 
     /**
@@ -35,6 +42,9 @@ class ClienteController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->user()->hasRole('tecnico')) {
+            return $this->storeForTechnician($request);
+        }
 
         $avatarName = null;
         if ($request->hasFile('imagen')) {
@@ -45,7 +55,7 @@ class ClienteController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:255',
-            'usuario' => 'nullable|string|max:255|unique:clientes,usuario',
+            'usuario' => 'required|string|max:255|unique:users,username',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'nombre' => 'required|string|max:255',
@@ -55,6 +65,8 @@ class ClienteController extends Controller
             'expedido' => 'nullable|in:LP,SC,CB,OR,PT,CH,TJ,BE,PA,EXT',
             'telefono' => 'nullable|string|max:20',
             'direccion' => 'nullable|string|max:500',
+            'razon_social' => 'nullable|string|max:255',
+            'nit' => 'nullable|string|max:30',
         ]);
 
         DB::beginTransaction();
@@ -63,6 +75,7 @@ class ClienteController extends Controller
 
             $user = User::create([
                 'name'     => $request->name,
+                'username' => $request->usuario,
                 'email'    => $request->email,
                 'password' => Hash::make($request->password),
                 'avatar'   => $avatarName,
@@ -72,7 +85,6 @@ class ClienteController extends Controller
 
             Cliente::create([
                 'user_id' => $user->id,
-                'usuario' => $request->input('usuario', $request->name),
                 'nombre' => $request->nombre,
                 'apellido_paterno' => $request->apellido_paterno,
                 'apellido_materno' => $request->apellido_materno,
@@ -81,6 +93,12 @@ class ClienteController extends Controller
                 'telefono' => $request->telefono,
                 'direccion' => $request->direccion,
             ]);
+            if ($request->filled('razon_social') || $request->filled('nit')) {
+                $user->cliente->datosFiscales()->create([
+                    'razon_social' => $request->razon_social,
+                    'nit' => $request->nit,
+                ]);
+            }
             DB::commit();
 
             return redirect()->route('admin.clientes.index')
@@ -90,6 +108,72 @@ class ClienteController extends Controller
             return back()->withErrors(['error' => 'Error al crear cliente: ' . $e->getMessage()])
                 ->withInput();
         }
+    }
+
+    private function storeForTechnician(Request $request)
+    {
+        $data = $request->validate([
+            'context' => 'required|in:venta,servicio',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email',
+            'nombre' => 'required|string|max:255',
+            'apellido_paterno' => 'required|string|max:255',
+            'apellido_materno' => 'nullable|string|max:255',
+            'ci_nit' => ['nullable', 'string', 'min:8', 'max:15', Rule::unique('clientes', 'ci_nit')],
+            'expedido' => 'nullable|in:LP,SC,CB,OR,PT,CH,TJ,BE,PA,EXT',
+            'telefono' => 'nullable|string|max:20',
+            'direccion' => 'nullable|string|max:500',
+            'razon_social' => 'nullable|string|max:255',
+            'nit' => 'nullable|string|max:30',
+        ]);
+
+        $baseUsername = Str::slug(Str::before($data['email'], '@')) ?: 'cliente';
+        $username = $baseUsername;
+        while (User::where('username', $username)->exists()) {
+            $username = $baseUsername.'-'.Str::lower(Str::random(6));
+        }
+
+        $temporaryPassword = Str::random(24);
+        $cliente = DB::transaction(function () use ($data, $username, $temporaryPassword) {
+            $user = User::create([
+                'name' => $data['name'],
+                'username' => $username,
+                'email' => $data['email'],
+                'password' => Hash::make($temporaryPassword),
+            ]);
+            $user->assignRole('cliente');
+
+            $cliente = Cliente::create([
+                'user_id' => $user->id,
+                'nombre' => $data['nombre'],
+                'apellido_paterno' => $data['apellido_paterno'],
+                'apellido_materno' => $data['apellido_materno'] ?? null,
+                'ci_nit' => $data['ci_nit'] ?? null,
+                'expedido' => $data['expedido'] ?? null,
+                'telefono' => $data['telefono'] ?? null,
+                'direccion' => $data['direccion'] ?? null,
+            ]);
+
+            if (! empty($data['razon_social']) || ! empty($data['nit'])) {
+                $cliente->datosFiscales()->create([
+                    'razon_social' => $data['razon_social'] ?? null,
+                    'nit' => $data['nit'] ?? null,
+                ]);
+            }
+
+            return $cliente;
+        });
+
+        $destination = $data['context'] === 'servicio'
+            ? route('tecnico.servicios.create', ['cliente_id' => $cliente->id])
+            : route('tecnico.ventas.create', ['cliente_id' => $cliente->id]);
+
+        return redirect($destination)
+            ->with('success', 'Cliente registrado. Comparte las credenciales temporales de forma segura.')
+            ->with('generated_credentials', [
+                'email' => $data['email'],
+                'password' => $temporaryPassword,
+            ]);
     }
 
     /**
@@ -123,10 +207,10 @@ class ClienteController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'usuario' => [
-                'nullable',
+                'required',
                 'string',
                 'max:255',
-                Rule::unique('clientes', 'usuario')->ignore($cliente->cliente?->id),
+                Rule::unique('users', 'username')->ignore($cliente->id),
             ],
             'imagen' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'email' => 'required|email|unique:users,email,' . $cliente->id,
@@ -143,6 +227,8 @@ class ClienteController extends Controller
             'expedido' => 'nullable|in:LP,SC,CB,OR,PT,CH,TJ,BE,PA,EXT',
             'telefono' => 'nullable|string|max:20',
             'direccion' => 'nullable|string|max:500',
+            'razon_social' => 'nullable|string|max:255',
+            'nit' => 'nullable|string|max:30',
         ]);
 
         DB::beginTransaction();
@@ -151,6 +237,7 @@ class ClienteController extends Controller
             // Actualizar usuario
             $userData = [
                 'name' => $request->name,
+                'username' => $request->usuario,
                 'avatar' => $cliente->avatar,
                 'email' => $request->email,
             ];
@@ -172,7 +259,6 @@ class ClienteController extends Controller
             $cliente->cliente()->updateOrCreate(
                 ['user_id' => $cliente->id],
                 [
-                    'usuario' => $request->input('usuario', $request->name),
                     'nombre' => $request->nombre,
                     'apellido_paterno' => $request->apellido_paterno,
                     'apellido_materno' => $request->apellido_materno,
@@ -180,6 +266,13 @@ class ClienteController extends Controller
                     'expedido' => $request->expedido,
                     'telefono' => $request->telefono,
                     'direccion' => $request->direccion,
+                ]
+            );
+            $cliente->cliente->datosFiscales()->updateOrCreate(
+                ['cliente_id' => $cliente->cliente->id],
+                [
+                    'razon_social' => $request->razon_social,
+                    'nit' => $request->nit,
                 ]
             );
 

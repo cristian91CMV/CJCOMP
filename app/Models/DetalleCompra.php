@@ -9,9 +9,9 @@ class DetalleCompra extends Model
 {
     protected $table = 'detalle_compra';
 
-    protected $fillable = ['compra_id', 'producto_id', 'descripcion', 'cantidad', 'costo_unitario'];
+    protected $fillable = ['compra_id', 'producto_id', 'descripcion', 'cantidad_compra', 'costo_compra'];
 
-    protected $casts = ['cantidad' => 'integer', 'costo_unitario' => 'decimal:4'];
+    protected $casts = ['cantidad_compra' => 'integer', 'costo_compra' => 'decimal:4'];
 
     public function compra(): BelongsTo
     {

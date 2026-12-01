@@ -58,9 +58,9 @@
                     @forelse($servicio->evidencias as $index => $e)
                         <div class="col-md-4 mb-4" data-aos="zoom-in" data-aos-delay="{{ $index * 100 }}">
                             <div class="card bg-secondary border-0 h-100 shadow-sm">
-                                <img src="{{ asset('storage/evidencias/' . $e->archivo_ruta) }}"
+                                <img src="{{ $e->url }}"
                                     class="card-img-top img-fluid rounded-top" style="height: 200px; object-fit: cover;"
-                                    alt="Evidencia">
+                                    alt="Evidencia" loading="lazy" decoding="async">
                                 <div class="card-body p-2 d-flex align-items-center justify-content-center">
                                     <p class="card-text small text-white text-center mb-0">
                                         {{ $e->descripcion_progreso ?? 'Sin descripción' }}
@@ -74,6 +74,37 @@
                         </div>
                     @endforelse
                 </div>
+
+                <hr class="border-secondary my-4">
+                <section aria-labelledby="historial-servicio-title">
+                    <h5 id="historial-servicio-title" class="mb-4 text-cyan">
+                        <i class="bi bi-clock-history mr-1"></i> Historial del servicio
+                    </h5>
+                    <div class="service-history">
+                        @forelse ($servicio->historial as $evento)
+                            <div class="service-history-item d-flex">
+                                <div class="service-history-marker mr-3"><i class="bi bi-check2"></i></div>
+                                <div class="pb-4">
+                                    <div class="font-weight-bold">{{ $evento->evento_label }}</div>
+                                    @if ($evento->estado_anterior_label && $evento->estado_nuevo_label && $evento->estado_anterior !== $evento->estado_nuevo)
+                                        <div class="small opacity-75">
+                                            {{ $evento->estado_anterior_label }} <i class="bi bi-arrow-right mx-1"></i>
+                                            {{ $evento->estado_nuevo_label }}
+                                        </div>
+                                    @elseif ($evento->estado_nuevo_label)
+                                        <div class="small opacity-75">Estado: {{ $evento->estado_nuevo_label }}</div>
+                                    @endif
+                                    <div class="small text-muted mt-1">
+                                        {{ $evento->created_at?->format('d/m/Y H:i') }}
+                                        · {{ $evento->usuario?->name ?? 'Sistema' }}
+                                    </div>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-muted mb-0">Todavía no hay actualizaciones registradas.</p>
+                        @endforelse
+                    </div>
+                </section>
 
                 <div class="mt-3 d-flex justify-content-between" data-aos="fade-up" data-aos-delay="400">
                     <a href="{{ route('public.servicios.mine') }}" class="btn btn-outline-info">
@@ -89,4 +120,34 @@
             </div>
         </div>
     </section>
+
+    <style>
+        .service-history-item {
+            position: relative;
+        }
+
+        .service-history-item:not(:last-child)::before {
+            background: rgba(34, 211, 238, .25);
+            bottom: 0;
+            content: '';
+            left: 15px;
+            position: absolute;
+            top: 30px;
+            width: 1px;
+        }
+
+        .service-history-marker {
+            align-items: center;
+            background: rgba(34, 211, 238, .14);
+            border: 1px solid rgba(34, 211, 238, .35);
+            border-radius: 50%;
+            color: #22d3ee;
+            display: inline-flex;
+            flex: 0 0 31px;
+            height: 31px;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+    </style>
 @endsection

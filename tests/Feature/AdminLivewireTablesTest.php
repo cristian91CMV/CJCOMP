@@ -10,6 +10,7 @@ use App\Livewire\Admin\ServiceTable;
 use App\Livewire\Admin\UserTable;
 use App\Models\Cliente;
 use App\Models\Producto;
+use App\Models\Servicio;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -88,38 +89,30 @@ class AdminLivewireTablesTest extends TestCase
             ->assertSee('Este cliente no tiene compras registradas.');
     }
 
-    public function test_product_table_search_and_filters_apply_to_database_results(): void
+    public function test_product_table_search_and_availability_filter_apply_to_database_results(): void
     {
         $this->actingAs($this->admin());
 
         Producto::create([
-            'sku' => 'FILTRO-A',
             'nombre' => 'Producto categoría A',
-            'modelo' => 'Modelo A',
             'precio' => 10,
-            'stock_fisico' => 10,
+            'stock' => 10,
             'stock_reservado' => 0,
-            'stock_seguridad' => 2,
-            'categoria_abc' => 'A',
         ]);
         Producto::create([
-            'sku' => 'FILTRO-B',
             'nombre' => 'Producto categoría B',
-            'modelo' => 'Modelo B',
             'precio' => 20,
-            'stock_fisico' => 10,
-            'stock_reservado' => 0,
-            'stock_seguridad' => 2,
-            'categoria_abc' => 'B',
+            'stock' => 10,
+            'stock_reservado' => 10,
         ]);
 
         Livewire::test(ProductTable::class)
             ->assertSee('Producto categoría A')
             ->assertSee('Producto categoría B')
-            ->set('filterComponents.categoria_abc', 'A')
+            ->set('filterComponents.disponibilidad', 'disponible')
             ->assertSee('Producto categoría A')
             ->assertDontSee('Producto categoría B')
-            ->set('search', 'FILTRO-A')
+            ->set('search', 'Producto categoría A')
             ->assertSee('Producto categoría A')
             ->assertDontSee('Producto categoría B');
     }
@@ -156,5 +149,33 @@ class AdminLivewireTablesTest extends TestCase
             ->assertSee('Administrador de prueba')
             ->assertSee('admin', false)
             ->assertSee('cliente', false);
+    }
+
+    public function test_service_table_shows_the_related_customer_name(): void
+    {
+        $this->actingAs($this->admin());
+
+        $clientUser = User::create([
+            'name' => 'Cliente visible',
+            'email' => 'cliente-visible@example.test',
+            'password' => bcrypt('password'),
+        ]);
+        $client = Cliente::create([
+            'user_id' => $clientUser->id,
+            'nombre' => 'Nombre del cliente',
+            'apellido_paterno' => 'Apellido',
+        ]);
+        Servicio::create([
+            'nombre_servicio' => 'Servicio de prueba',
+            'cliente_id' => $client->id,
+            'estado' => 'pendiente',
+            'fecha_agendada' => now()->toDateString(),
+            'costo_servicio' => 100,
+        ]);
+
+        Livewire::test(ServiceTable::class)
+            ->assertSee('Nombre del cliente')
+            ->assertSee('Apellido')
+            ->assertDontSee('Sin cliente');
     }
 }

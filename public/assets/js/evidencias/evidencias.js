@@ -47,7 +47,7 @@ window.guardarEvidencia = function () {
 
     // Enviar petición AJAX
     $.ajax({
-        url: `/admin/servicios/${servicioId}/evidencias`,
+        url: form.dataset.storeUrl || `/admin/servicios/${servicioId}/evidencias`,
         type: "POST",
         data: formData,
         processData: false,
@@ -69,7 +69,7 @@ window.guardarEvidencia = function () {
                     "La evidencia se agregó correctamente",
                 ).then(() => {
                     if (!$("#modalAgregarEvidencia").length) {
-                        window.location =
+                        window.location = response.redirect ||
                             "/admin/servicios/" + servicioId + "/edit";
                         return;
                     }
@@ -99,6 +99,17 @@ window.guardarEvidencia = function () {
             if (xhr.responseJSON && xhr.responseJSON.errors) {
                 const errors = xhr.responseJSON.errors;
                 errorMsg = Object.values(errors).flat().join("\n");
+            } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                errorMsg = xhr.responseJSON.message;
+            } else if (xhr.status === 401 || xhr.status === 419) {
+                errorMsg = "La sesión expiró. Recarga la página e inténtalo nuevamente.";
+            } else if (xhr.status === 403 || xhr.status === 404) {
+                errorMsg =
+                    "No tienes permiso para modificar esta evidencia o el servicio ya está finalizado.";
+            } else if (xhr.status === 413) {
+                errorMsg = "La imagen supera el tamaño máximo permitido de 2 MB.";
+            } else if (xhr.status) {
+                errorMsg += ` (HTTP ${xhr.status})`;
             }
 
             // Cerrar loader antes de mostrar error

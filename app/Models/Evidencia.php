@@ -10,17 +10,24 @@ class Evidencia extends Model
     protected $fillable = [
         'servicio_id',
         'archivo_ruta',
-        'descripcion_progreso'
+        'descripcion_progreso',
+        'usuario_id',
+        'disco',
     ];
 
     public function servicio(): BelongsTo
     {
-        return $this->belongsTo(Servicio::class);
+        return $this->belongsTo(Servicio::class)->withTrashed();
+    }
+
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
     }
 
     public function getUrlAttribute(): string
     {
-        return asset('storage/evidencias/' . $this->archivo_ruta);
+        return route('evidencias.archivo', $this);
     }
 }
 

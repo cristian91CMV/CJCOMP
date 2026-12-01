@@ -48,7 +48,8 @@
         top: 20px;
         right: 20px;
         z-index: 9999;
-        min-width: 300px;
+        width: min(400px, calc(100vw - 40px));
+        min-width: 0;
         border-radius: 12px;
     }
     .text-cyan { color: #06b6d4; }

@@ -231,33 +231,38 @@
         </div>
     </div>
 
-    <div class="page-break"></div>
+    @php
+        $evidenciaImagenes = $evidenciaImagenes ?? [];
+        $evidenciasParaPdf = $servicio->evidencias->filter(
+            fn ($evidencia) => isset($evidenciaImagenes[$evidencia->id])
+        );
+    @endphp
+    @if ($evidenciasParaPdf->isNotEmpty())
+        <div class="page-break"></div>
 
-    <div class="page">
-        <h3 style="color: #0f172a; border-left: 4px solid #06b6d4; padding-left: 10px;">Evidencias de Trabajo</h3>
+        <div class="page">
+            <h3 style="color: #0f172a; border-left: 4px solid #06b6d4; padding-left: 10px;">Evidencias de Trabajo</h3>
 
-        @php $chunks = $servicio->evidencias->chunk(2); @endphp
-
-        <table width="100%" style="border-collapse: separate; border-spacing: 10px;">
-            @foreach ($chunks as $chunk)
-                <tr>
-                    @foreach ($chunk as $e)
-                        <td class="evidence-card">
-                            <img src="{{ public_path('storage/evidencias/' . $e->archivo_ruta) }}"
-                                class="img-evidence">
-                            <div class="evidence-desc">
-                                <strong>{{ $e->created_at->format('d/m/Y H:i') }}</strong><br>
-                                {{ $e->descripcion_progreso ?? 'Sin descripción' }}
-                            </div>
-                        </td>
-                    @endforeach
-                    @if ($chunk->count() == 1)
-                        <td width="50%"></td>
-                    @endif
-                </tr>
-            @endforeach
-        </table>
-    </div>
+            <table width="100%" style="border-collapse: separate; border-spacing: 10px;">
+                @foreach ($evidenciasParaPdf->chunk(2) as $chunk)
+                    <tr>
+                        @foreach ($chunk as $evidencia)
+                            <td class="evidence-card">
+                                <img src="{{ $evidenciaImagenes[$evidencia->id] }}" class="img-evidence">
+                                <div class="evidence-desc">
+                                    <strong>{{ $evidencia->created_at->format('d/m/Y H:i') }}</strong><br>
+                                    {{ $evidencia->descripcion_progreso ?? 'Sin descripción' }}
+                                </div>
+                            </td>
+                        @endforeach
+                        @if ($chunk->count() === 1)
+                            <td width="50%"></td>
+                        @endif
+                    </tr>
+                @endforeach
+            </table>
+        </div>
+    @endif
 
 </body>
 

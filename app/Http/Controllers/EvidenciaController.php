@@ -2,110 +2,179 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Servicio;
 use App\Models\Evidencia;
-use Illuminate\Support\Str;
+use App\Models\Servicio;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 class EvidenciaController extends Controller
 {
-    /**
-     * Mostrar formulario para crear evidencia (servicio dado)
-     */
     public function create(Servicio $servicio)
     {
+        $this->authorizeServiceManagement($servicio);
         $servicio->load('cliente.user');
+
         return view('admin.evidencias.create', compact('servicio'));
     }
 
-    /**
-     * Guardar nueva evidencia (soporta envío AJAX desde servicios.js)
-     */
     public function store(Request $request, Servicio $servicio)
     {
-        $request->validate([
+        $this->authorizeServiceManagement($servicio);
+        $data = $request->validate([
             'imagen' => 'required|image|mimes:jpg,jpeg,png|max:2048',
             'descripcion_progreso' => 'nullable|string|max:500',
         ]);
 
         $file = $request->file('imagen');
-        $nombreArchivo = Str::uuid() . '.' . $file->getClientOriginalExtension();
-        $file->storeAs('evidencias', $nombreArchivo, 'public');
+        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $path = $file->storeAs('evidencias', $filename, 'local');
+        if ($path === false) {
+            throw new RuntimeException('No se pudo guardar el archivo de evidencia.');
+        }
 
-        $evidencia = $servicio->evidencias()->create([
-            'archivo_ruta' => $nombreArchivo,
-            'descripcion_progreso' => $request->descripcion_progreso,
-        ]);
+        try {
+            $evidencia = DB::transaction(fn () => $servicio->evidencias()->create([
+                'archivo_ruta' => $filename,
+                'descripcion_progreso' => $data['descripcion_progreso'] ?? null,
+                'usuario_id' => $request->user()->id,
+                'disco' => 'local',
+            ]));
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
 
-        // Respuesta JSON para peticiones AJAX (ej. desde servicios/show o create)
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'evidencia' => $evidencia,
-                'url' => asset('storage/evidencias/' . $nombreArchivo),
+                'url' => $evidencia->url,
+                'redirect' => $this->serviceUrl($servicio),
             ]);
         }
 
-        return redirect()
-            ->route('admin.servicios.edit', $servicio)
-            ->with('success', 'Evidencia agregada correctamente');
+        return redirect($this->serviceUrl($servicio))
+            ->with('success', 'Evidencia agregada correctamente.');
     }
 
-    /**
-     * Mostrar formulario de edición de evidencia
-     */
     public function edit(Evidencia $evidencia)
     {
+        $servicio = $evidencia->servicio;
+        abort_unless($servicio, 404);
+        $this->authorizeServiceManagement($servicio);
         $evidencia->load('servicio.cliente.user');
+
         return view('admin.evidencias.edit', compact('evidencia'));
     }
 
-    /**
-     * Actualizar evidencia existente
-     */
     public function update(Request $request, Evidencia $evidencia)
     {
-        $request->validate([
+        $servicio = $evidencia->servicio;
+        abort_unless($servicio, 404);
+        $this->authorizeServiceManagement($servicio);
+        $data = $request->validate([
             'descripcion_progreso' => 'nullable|string|max:500',
             'imagen' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        $data = ['descripcion_progreso' => $request->descripcion_progreso];
-
+        $oldDisk = $evidencia->disco ?: 'public';
+        $oldPath = 'evidencias/'.basename($evidencia->archivo_ruta);
+        $newPath = null;
         if ($request->hasFile('imagen')) {
-            if ($evidencia->archivo_ruta) {
-                Storage::disk('public')->delete('evidencias/' . $evidencia->archivo_ruta);
-            }
             $file = $request->file('imagen');
-            $nombreArchivo = Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('evidencias', $nombreArchivo, 'public');
-            $data['archivo_ruta'] = $nombreArchivo;
+            $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+            $newPath = $file->storeAs('evidencias', $filename, 'local');
+            if ($newPath === false) {
+                throw new RuntimeException('No se pudo guardar el archivo de evidencia.');
+            }
+            $data['archivo_ruta'] = $filename;
+            $data['disco'] = 'local';
         }
 
-        $evidencia->update($data);
+        try {
+            $evidencia->update([
+                'descripcion_progreso' => $data['descripcion_progreso'] ?? null,
+                'usuario_id' => $request->user()->id,
+                ...array_intersect_key($data, array_flip(['archivo_ruta', 'disco'])),
+            ]);
+        } catch (\Throwable $exception) {
+            if ($newPath !== null) {
+                Storage::disk('local')->delete($newPath);
+            }
+            throw $exception;
+        }
 
-        return redirect()
-            ->route('admin.servicios.edit', $evidencia->servicio_id)
-            ->with('success', 'Evidencia actualizada correctamente');
+        if ($newPath !== null && Storage::disk($oldDisk)->exists($oldPath)) {
+            if (! Storage::disk($oldDisk)->delete($oldPath)) {
+                throw new RuntimeException('La evidencia fue actualizada, pero no se pudo retirar el archivo anterior.');
+            }
+        }
+
+        return redirect($this->serviceUrl($servicio))
+            ->with('success', 'Evidencia actualizada correctamente.');
     }
 
-    /**
-     * Eliminar evidencia (soporta respuesta JSON para AJAX)
-     */
     public function destroy(Request $request, Evidencia $evidencia)
     {
-        if ($evidencia->archivo_ruta) {
-            Storage::disk('public')->delete('evidencias/' . $evidencia->archivo_ruta);
+        $servicio = $evidencia->servicio;
+        abort_unless($servicio, 404);
+        $this->authorizeServiceManagement($servicio);
+        $disk = Storage::disk($evidencia->disco ?: 'public');
+        $path = 'evidencias/'.basename($evidencia->archivo_ruta);
+
+        if ($disk->exists($path) && ! $disk->delete($path)) {
+            throw new RuntimeException('No se pudo eliminar el archivo de evidencia.');
         }
+
         $evidencia->delete();
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['success' => true]);
         }
 
-        return redirect()
-            ->back()
-            ->with('success', 'Evidencia eliminada correctamente');
+        return redirect()->back()->with('success', 'Evidencia eliminada correctamente.');
+    }
+
+    public function file(Evidencia $evidencia)
+    {
+        $servicio = $evidencia->servicio;
+        abort_unless($servicio, 404);
+        $user = auth()->user();
+        $authorized = $user->hasRole('admin')
+            || ($user->hasRole('tecnico') && (int) $servicio->tecnico_id === (int) $user->id)
+            || ($user->hasRole('cliente') && (int) ($servicio->cliente?->user_id ?? 0) === (int) $user->id);
+
+        abort_unless($authorized, 404);
+
+        $disk = Storage::disk($evidencia->disco ?: 'public');
+        $path = 'evidencias/'.basename($evidencia->archivo_ruta);
+        abort_unless($disk->exists($path), 404);
+        abort_unless(in_array($disk->mimeType($path), ['image/jpeg', 'image/png'], true), 404);
+
+        return $disk->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function authorizeServiceManagement(Servicio $servicio): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user->hasRole('admin')
+                || ($user->hasRole('tecnico') && (int) $servicio->tecnico_id === (int) $user->id),
+            404
+        );
+        abort_if($user->hasRole('tecnico') && $servicio->estado === 'finalizado', 404);
+    }
+
+    private function serviceUrl(Servicio $servicio): string
+    {
+        return auth()->user()->hasRole('tecnico')
+            ? route('tecnico.servicios.show', $servicio)
+            : route('admin.servicios.edit', $servicio);
     }
 }

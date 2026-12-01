@@ -22,7 +22,7 @@
     "dependencies": {
         "chart.js": "^4.5.1",
         "countup.js": "^2.9.0",
-        "puppeteer": "^24.36.1",
+        "puppeteer": "^25.19.0",
         "sweetalert2": "^11.26.17"
     }
 }

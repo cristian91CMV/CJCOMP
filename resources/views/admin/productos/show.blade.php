@@ -52,8 +52,8 @@
                                     <div class="col-6 mb-3">
                                         <div class="text-center p-3 rounded" style="background: #f4f7f6;">
                                             <i class="bi bi-box-seam text-info" style="font-size: 1.5rem;"></i>
-                                            <p class="mb-0 mt-2 small text-muted">Stock Físico</p>
-                                            <h4 class="mb-0 font-weight-bold text-dark">{{ $producto->stock_fisico }}</h4>
+                                            <p class="mb-0 mt-2 small text-muted">Stock</p>
+                                            <h4 class="mb-0 font-weight-bold text-dark">{{ $producto->stock }}</h4>
                                         </div>
                                     </div>
                                     <div class="col-6 mb-3">
@@ -72,50 +72,17 @@
                                             </h4>
                                         </div>
                                     </div>
-                                    <div class="col-6 mb-3">
-                                        <div class="text-center p-3 rounded" style="background: #f4f7f6;">
-                                            <i class="bi bi-shield-alert text-danger" style="font-size: 1.5rem;"></i>
-                                            <p class="mb-0 mt-2 small text-muted">Seguridad</p>
-                                            <h4 class="mb-0 font-weight-bold text-dark">{{ $producto->stock_seguridad }}
-                                            </h4>
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="text-center p-3 rounded" style="background: #f4f7f6;">
-                                            <i class="bi bi-currency-dollar text-primary" style="font-size: 1.5rem;"></i>
-                                            <p class="mb-0 mt-2 small text-muted">Costo PMP</p>
-                                            <h4 class="mb-0 font-weight-bold text-primary">
-                                                {{ number_format($producto->costo_pmp, 2) }} Bs</h4>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
 
                             <!-- Columna Derecha - Información -->
                             <div class="col-md-7">
                                 <div class="row">
-                                    <div class="col-sm-4 mb-4">
-                                        <label class="text-muted small text-uppercase font-weight-bold">SKU</label>
-                                        <p class="h5 text-dark">{{ $producto->sku ?: 'S/N' }}</p>
-                                    </div>
-                                    <div class="col-sm-4 mb-4">
-                                        <label class="text-muted small text-uppercase font-weight-bold">Categoría
-                                            ABC</label>
-                                        <p class="h5 text-dark">
-                                            @if ($producto->categoria_abc)
-                                                <span class="badge badge-primary">{{ $producto->categoria_abc }}</span>
-                                            @else
-                                                <span class="text-muted">N/A</span>
-                                            @endif
-                                        </p>
-                                    </div>
                                     <div class="col-sm-4 mb-4 text-sm-right">
                                         <label
                                             class="text-muted small text-uppercase font-weight-bold d-block">Estado</label>
-                                        @if ($producto->stock_disponible > $producto->stock_seguridad)
-                                            <span class="badge badge-success px-3 py-2 rounded-pill">ÓPTIMO</span>
-                                        @elseif($producto->stock_disponible > 0)
-                                            <span class="badge badge-warning px-3 py-2 rounded-pill">CRÍTICO</span>
+                                        @if ($producto->stock_disponible > 0)
+                                            <span class="badge badge-success px-3 py-2 rounded-pill">DISPONIBLE</span>
                                         @else
                                             <span class="badge badge-danger px-3 py-2 rounded-pill">AGOTADO</span>
                                         @endif
@@ -132,21 +99,29 @@
                                     </div>
 
                                     <div class="col-sm-6 mb-4">
-                                        <label class="text-muted small text-uppercase font-weight-bold">Modelo</label>
-                                        <p class="h5 text-dark mb-0">{{ $producto->modelo }}</p>
-                                    </div>
-
-                                    <div class="col-sm-6 mb-4">
                                         <label class="text-muted small text-uppercase font-weight-bold">Marca</label>
                                         <p class="h5 text-dark mb-0">{{ $producto->marca ?: 'Sin marca' }}</p>
                                     </div>
 
+                                    <div class="col-sm-6 mb-4">
+                                        <label class="text-muted small text-uppercase font-weight-bold">Precio</label>
+                                        <p class="h5 text-dark mb-0">{{ number_format($producto->precio, 2) }} Bs</p>
+                                    </div>
+
                                     <div class="col-12 mb-4">
-                                        <label class="text-muted small text-uppercase font-weight-bold">Descripción</label>
-                                        <p class="text-secondary p-3 rounded mb-0"
-                                            style="background: #f4f7f6; line-height: 1.8;">
-                                            {{ $producto->descripcion ?: 'Sin descripción disponible.' }}
-                                        </p>
+                                        <label class="text-muted small text-uppercase font-weight-bold">Números de serie</label>
+                                        <ul class="list-group">
+                                            @forelse ($producto->items as $item)
+                                                <li class="list-group-item d-flex justify-content-between align-items-center text-dark">
+                                                    {{ $item->numero_serie }}
+                                                    <span class="badge badge-{{ $item->estado === 'disponible' ? 'success' : 'secondary' }}">
+                                                        {{ ucfirst($item->estado) }}
+                                                    </span>
+                                                </li>
+                                            @empty
+                                                <li class="list-group-item text-muted">Aún no hay números de serie registrados.</li>
+                                            @endforelse
+                                        </ul>
                                     </div>
 
                                     <div class="col-12">

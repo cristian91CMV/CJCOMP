@@ -3,16 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\Cliente;
-
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 
 class Servicio extends Model
 {
-    use SoftDeletes, Notifiable;
+    use Notifiable, SoftDeletes;
+
     protected $fillable = [
         'nombre_servicio',
         'descripcion',
@@ -22,7 +21,10 @@ class Servicio extends Model
         'fecha_finalizacion',
         'costo_servicio',
         'cliente_id',
-        'deleted_by_admin_id'
+        'tecnico_id',
+        'diagnostico_tecnico',
+        'observaciones_tecnicas',
+        'deleted_by_admin_id',
     ];
 
     protected $casts = [
@@ -36,8 +38,20 @@ class Servicio extends Model
         return $this->belongsTo(Cliente::class);
     }
 
+    public function tecnico(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tecnico_id');
+    }
+
     public function evidencias(): HasMany
     {
         return $this->hasMany(Evidencia::class);
+    }
+
+    public function historial(): HasMany
+    {
+        return $this->hasMany(HistorialServicio::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 }

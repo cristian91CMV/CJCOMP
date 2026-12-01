@@ -6,14 +6,16 @@
     Confirmar contraseña
 </h5>
 
-<form method="POST" action="{{ route('password.confirm') }}" data-aos="fade-up">
+<form method="POST" action="{{ route('password.confirm.store') }}" data-aos="fade-up" data-disable-on-submit>
     @csrf
 
     <div class="form-group">
-        <input type="password" class="form-control" name="password" required>
+        <x-password-input class="@error('password') is-invalid @enderror" name="password" required
+            autocomplete="current-password" />
+        @error('password')<span class="text-danger small">{{ $message }}</span>@enderror
     </div>
 
-    <button class="btn btn-info btn-block">
+    <button type="submit" class="btn btn-info btn-block">
         Confirmar
     </button>
 </form>

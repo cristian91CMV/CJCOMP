@@ -2,6 +2,7 @@
 
 @section('contenido')
     @include('layouts.estilo')
+    @php $esTecnico = auth()->user()->hasRole('tecnico'); @endphp
 
     <div class="hero-custom">
         <div class="shape-blob" style="top: -100px; left: -100px;"></div>
@@ -9,8 +10,9 @@
             <div class="row justify-content-center">
                 <div class="col-lg-10 hero-content" data-aos="fade-down">
                     <h1 class="hero-title">NUESTROS <span class="text-cyan">PRODUCTOS</span></h1>
-                    <p class="lead opacity-75 mt-4 text-white">Gestión de inventario y componentes con actualización en
-                        tiempo real.</p>
+                    <p class="lead opacity-75 mt-4 text-white">
+                        {{ $esTecnico ? 'Consulta de productos y disponibilidad en modo lectura.' : 'Gestión de inventario y componentes con actualización en tiempo real.' }}
+                    </p>
                 </div>
             </div>
         </div>
@@ -34,13 +36,15 @@
                         <div class="d-flex justify-content-between align-items-center flex-wrap">
                             <h4 class="mb-0 font-weight-bold text-dark">
                                 <i class="bi bi-box-seam text-info mr-2"></i>
-                                Gestión de Productos
+                                {{ $esTecnico ? 'Consulta de Productos' : 'Gestión de Productos' }}
                             </h4>
-                            <span class="d-none d-md-inline mx-3">—</span>
-                            <a href="{{ route('admin.productos.create') }}"
-                                class="btn btn-dark rounded-pill px-4 shadow-sm font-weight-bold">
-                                <i class="bi bi-plus-circle-fill mr-2 text-cyan"></i> AGREGAR PRODUCTO
-                            </a>
+                            @unless ($esTecnico)
+                                <span class="d-none d-md-inline mx-3">—</span>
+                                <a href="{{ route('admin.productos.create') }}"
+                                    class="btn btn-dark rounded-pill px-4 shadow-sm font-weight-bold">
+                                    <i class="bi bi-plus-circle-fill mr-2 text-cyan"></i> AGREGAR PRODUCTO
+                                </a>
+                            @endunless
                         </div>
                     </div>
 
@@ -70,8 +74,10 @@
         </div>
     </div>
     <!-- Formulario oculto para eliminar -->
-    <form id="formEliminar" method="POST" style="display: none;">
-        @csrf
-        @method('DELETE')
-    </form>
+    @unless ($esTecnico)
+        <form id="formEliminar" method="POST" style="display: none;">
+            @csrf
+            @method('DELETE')
+        </form>
+    @endunless
 @endsection

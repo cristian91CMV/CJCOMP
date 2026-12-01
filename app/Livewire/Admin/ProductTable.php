@@ -4,7 +4,6 @@ namespace App\Livewire\Admin;
 
 use App\Models\Producto;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Schema;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filters\SelectFilter;
@@ -15,7 +14,7 @@ class ProductTable extends DataTableComponent
 
     public function configure(): void
     {
-        abort_unless(auth()->user()?->hasRole('admin'), 403);
+        abort_unless(auth()->user()?->hasAnyRole(['admin', 'tecnico']), 403);
 
         $this->setPrimaryKey('id')
             ->setTheme('bootstrap-4')
@@ -29,64 +28,70 @@ class ProductTable extends DataTableComponent
 
     public function builder(): Builder
     {
-        abort_unless(auth()->user()?->hasRole('admin'), 403);
+        $user = auth()->user();
+        abort_unless($user?->hasAnyRole(['admin', 'tecnico']), 403);
 
         $query = Producto::query();
-
-        if (Schema::hasTable('producto_imagenes')) {
-            $query->with('imagenes');
+        if ($user->hasRole('tecnico')) {
+            $query->select([
+                'id',
+                'nombre',
+                'marca',
+                'precio',
+                'stock',
+                'stock_reservado',
+            ]);
         }
 
-        return $query;
+        return $query->with('imagenes');
     }
 
     public function columns(): array
     {
-        return [
-            Column::make('ID', 'id')->sortable()->searchable(),
+        $columns = [];
+
+        if (auth()->user()->hasRole('admin')) {
+            $columns[] = Column::make('ID', 'id')->sortable()->searchable();
+        }
+
+        $columns = array_merge($columns, [
             Column::make('Imagen', 'id')
                 ->format(fn ($value, Producto $row) => view('livewire.admin.tables.product-image', compact('row'))->render())
                 ->html(),
-            Column::make('SKU', 'sku')->sortable()->searchable(),
             Column::make('Producto', 'nombre')->sortable()->searchable(),
-            Column::make('Modelo', 'modelo')->sortable()->searchable(),
             Column::make('Marca', 'marca')->sortable()->searchable(),
             Column::make('Precio', 'precio')
                 ->sortable()
                 ->format(fn ($value) => number_format((float) $value, 2).' Bs'),
-            Column::make('Stock físico', 'stock_fisico')->sortable(),
-            Column::make('Disponible', 'stock_fisico')
+            Column::make('Disponible', 'stock')
                 ->format(fn ($value, Producto $row) => view('livewire.admin.tables.product-stock', compact('row'))->render())
                 ->html(),
-            Column::make('ABC', 'categoria_abc')->sortable(),
-            Column::make('Acciones', 'id')
+        ]);
+
+        if (auth()->user()->hasRole('admin')) {
+            array_splice($columns, 5, 0, [Column::make('Stock', 'stock')->sortable()]);
+            $columns[] = Column::make('Acciones', 'id')
                 ->format(fn ($value, Producto $row) => view('livewire.admin.tables.product-actions', compact('row'))->render())
-                ->html(),
-        ];
+                ->html();
+        }
+
+        return $columns;
     }
 
     public function filters(): array
     {
         return [
-            SelectFilter::make('Categoría ABC', 'categoria_abc')
-                ->setFirstOption('Todas')
-                ->options(['A' => 'A', 'B' => 'B', 'C' => 'C'])
-                ->filter(fn (Builder $builder, string $value) => $builder->where('categoria_abc', $value)),
             SelectFilter::make('Disponibilidad', 'disponibilidad')
                 ->setFirstOption('Todas')
                 ->options([
-                    'disponible' => 'Stock suficiente',
-                    'bajo' => 'Bajo stock',
+                    'disponible' => 'Disponible',
                     'agotado' => 'Agotado',
                 ])
                 ->filter(function (Builder $builder, string $value): void {
                     if ($value === 'disponible') {
-                        $builder->whereRaw('(stock_fisico - stock_reservado) > stock_seguridad');
-                    } elseif ($value === 'bajo') {
-                        $builder->whereRaw('(stock_fisico - stock_reservado) > 0')
-                            ->whereRaw('(stock_fisico - stock_reservado) <= stock_seguridad');
-                    } elseif ($value === 'agotado') {
-                        $builder->whereRaw('(stock_fisico - stock_reservado) <= 0');
+                        $builder->whereColumn('stock', '>', 'stock_reservado');
+                    } else {
+                        $builder->whereColumn('stock', '<=', 'stock_reservado');
                     }
                 }),
         ];

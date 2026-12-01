@@ -25,7 +25,7 @@
                     data-aos="zoom-in">
                     <div
                         class="p-3 p-md-4 border border-secondary rounded-circle d-inline-flex align-items-center justify-content-center">
-                        <img src="{{ asset('assets/img/misc/Cheddar Gothic Serif.png') }}" alt="CJ COMP"
+                        <img src="{{ asset('assets/img/misc/cjcomp-mark.webp') }}" alt="CJ COMP"
                             class="img-fluid rounded-circle" style="max-width: clamp(150px, 30vw, 250px);">
                     </div>
                 </div>
@@ -130,7 +130,7 @@
             <div class="col-12 col-lg-6 text-center" data-aos="fade-left">
                 <div class="position-relative d-inline-block">
                     <div class="shape-blob" style="top: 10%; right: 10%; background: rgba(34, 211, 238, 0.2);"></div>
-                    <img src="{{ asset('assets/img/misc/Cheddar Gothic Serif.png') }}" alt="Garantía CJ COMP"
+                    <img src="{{ asset('assets/img/misc/cjcomp-mark.webp') }}" alt="Garantía CJ COMP"
                         class="img-fluid rounded-circle shadow-2xl border border-secondary p-4 bg-slate-900"
                         style="max-width: 350px;">
                     <div class="position-absolute text-white p-3 rounded-circle shadow-lg d-flex flex-column justify-content-center align-items-center"

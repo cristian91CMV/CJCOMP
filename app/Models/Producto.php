@@ -7,19 +7,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Producto extends Model
 {
+    protected $casts = [
+        'precio' => 'decimal:2',
+        'stock' => 'integer',
+        'stock_reservado' => 'integer',
+    ];
+
     protected $fillable = [
-        'sku',
         'nombre',
-        'descripcion',
         'marca',
-        'modelo',
         'precio',
-        'costo_pmp',
-        'stock_fisico',
+        'stock',
         'stock_reservado',
-        'stock_seguridad',
-        'punto_reorden',
-        'categoria_abc'
     ];
 
     public function imagenes(): HasMany
@@ -35,6 +34,11 @@ class Producto extends Model
     public function detallesVenta(): HasMany
     {
         return $this->hasMany(DetalleVenta::class);
+    }
+
+    public function movimientos(): HasMany
+    {
+        return $this->hasMany(Kardex::class);
     }
 
     public function getImagenAttribute(): ?string
@@ -64,18 +68,10 @@ class Producto extends Model
     */
 
     /**
-     * Get the available stock (physical - reserved).
+     * Get the available stock (stock - reserved).
      */
     public function getStockDisponibleAttribute(): int
     {
-        return max(0, $this->stock_fisico - $this->stock_reservado);
-    }
-
-    /**
-     * Compatible attribute for legacy views.
-     */
-    public function getStockAttribute(): int
-    {
-        return $this->stock_disponible;
+        return max(0, $this->stock - $this->stock_reservado);
     }
 }

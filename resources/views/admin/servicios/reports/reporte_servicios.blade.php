@@ -3,263 +3,322 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Reporte Servicio #{{ $servicio->id }}</title>
+    <title>Reporte de servicio #{{ $servicio->id }}</title>
     <style>
+        @page {
+            size: A4 portrait;
+            margin: 9mm;
+        }
 
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        * {
+            box-sizing: border-box;
+        }
 
         body {
-            font-family: 'Poppins', sans-serif;
-            background-color: #ffffff;
-            /* Fondo blanco para la hoja */
-            color: #333;
             margin: 0;
-            padding: 0;
+            color: #1e293b;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10px;
+            line-height: 1.35;
         }
 
-        .page {
-            padding: 40px;
+        h1,
+        h2,
+        h3,
+        p {
+            margin: 0;
         }
 
+        .header,
+        .section,
+        .evidence-row {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
 
-        /* Encabezado: Avatar izquierda, Logo derecha */
-        .header-table {
+        .header {
             width: 100%;
+            margin-bottom: 8px;
+            padding-bottom: 7px;
             border-bottom: 2px solid #06b6d4;
-            margin-bottom: 30px;
-            padding-bottom: 20px;
+            border-collapse: collapse;
         }
 
-        .avatar {
-            width: 100px;
-            height: 100px;
-            border-radius: 12px;
-            object-fit: cover;
-            border: 2px solid #f4f7f6;
+        .header td {
+            vertical-align: middle;
         }
 
-        .logo-empresa {
-            width: 140px;
+        .client-name {
+            color: #0f172a;
+            font-size: 16px;
+            line-height: 1.2;
+        }
+
+        .client-details {
+            margin-top: 3px;
+            color: #475569;
+            font-size: 9px;
+        }
+
+        .logo {
+            width: 90px;
+            max-height: 40px;
             object-fit: contain;
         }
 
-        .client-data h2 {
-            margin: 0;
-            color: #0f172a;
-            font-size: 20px;
-        }
-
-        .client-data p {
-            margin: 2px 0;
-            font-size: 13px;
+        .eyebrow,
+        .label {
             color: #64748b;
+            font-size: 8px;
+            font-weight: bold;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
         }
 
-        /* Card Oscura (Estilo de tu sistema) */
-        .card-dark {
-            background-color: #ffffff;
-            color: #000000;
-            border-radius: 20px;
-            padding: 30px;
-            margin-top: 10px;
+        .summary {
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            border-collapse: separate;
+            border-spacing: 0;
         }
 
-        .text-cyan {
-            color: #000000;
+        .summary td {
+            padding: 4px 5px;
+            vertical-align: top;
         }
 
-        .badge-status {
-            background-color: #22ee55;
-            color: #0f172a;
-            padding: 4px 12px;
-            border-radius: 50px;
-            font-size: 11px;
+        .order-heading {
+            padding-bottom: 7px !important;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .order-number {
+            margin-top: 1px;
+            color: #0891b2;
+            font-size: 20px;
+            line-height: 1.1;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 10px;
+            background: #cffafe;
+            color: #155e75;
+            font-size: 8px;
             font-weight: bold;
             text-transform: uppercase;
         }
 
-        /* Grilla de información dentro de la card */
-        .info-grid {
+        .service-name {
+            padding: 7px 5px 5px;
+            color: #0f172a;
+            font-size: 14px;
+        }
+
+        .description {
+            padding: 7px 8px;
+            border-left: 3px solid #06b6d4;
+            background: #f8fafc;
+            overflow-wrap: anywhere;
+        }
+
+        .description p {
+            margin-top: 3px;
+            white-space: pre-wrap;
+        }
+
+        .details {
             width: 100%;
-            margin-top: 20px;
+            margin-top: 6px;
             border-collapse: collapse;
         }
 
-        .info-label {
-            color: #94a3b8;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .info-value {
-            font-size: 14px;
-            margin-bottom: 15px;
-        }
-
-        .description-box {
-            background: rgba(255, 255, 255, 0.05);
-            border-left: 3px solid #22d3ee;
-            padding: 15px;
-            margin: 20px 0;
-            font-size: 13px;
-        }
-
-        /* Evidencias */
-        .evidence-table {
-            width: 100%;
-            margin-top: 10px;
-            border-spacing: 15px;
-        }
-
-        .evidence-card {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 15px;
-            padding: 10px;
-            width: 50%;
+        .details td {
+            width: 25%;
+            padding: 5px;
+            border-top: 1px solid #e2e8f0;
             vertical-align: top;
         }
 
-        .img-evidence {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
-            border-radius: 10px;
+        .value {
+            margin-top: 2px;
+            color: #0f172a;
+            font-size: 10px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
         }
 
-        .evidence-desc {
+        .cost {
+            color: #0891b2;
+            font-size: 13px;
+        }
+
+        .evidence-heading {
+            margin: 8px 0 5px;
+            padding-left: 6px;
+            border-left: 3px solid #06b6d4;
+            color: #0f172a;
             font-size: 12px;
-            color: #475569;
-            margin-top: 8px;
-            text-align: center;
         }
 
-        .page-break {
-            page-break-after: always;
+        .evidence-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 5px;
+        }
+
+        .evidence-card {
+            width: 50%;
+            padding: 5px;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            vertical-align: top;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .evidence-image {
+            display: block;
+            width: 100%;
+            height: 82px;
+            object-fit: contain;
+        }
+
+        .evidence-description {
+            margin-top: 3px;
+            color: #475569;
+            font-size: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
         }
     </style>
 </head>
 
 <body>
+    <table class="header">
+        <tr>
+            <td>
+                <div class="eyebrow">Propietario del equipo</div>
+                <h1 class="client-name">
+                    {{ $servicio->cliente->nombre }}
+                    {{ $servicio->cliente->apellido_paterno }}
+                    {{ $servicio->cliente->apellido_materno }}
+                </h1>
+                <p class="client-details">
+                    CI/NIT: {{ $servicio->cliente->ci_nit ?? 'Sin registro' }}
+                    · Expedido: {{ $servicio->cliente->expedido ?? 'S/N' }}
+                    · Teléfono: {{ $servicio->cliente->telefono ?? 'No registrado' }}
+                </p>
+                <p class="client-details">
+                    Correo: {{ $servicio->cliente->user->email ?? 'No registrado' }}
+                    · Dirección: {{ $servicio->cliente->direccion ?? 'No especificada' }}
+                </p>
+            </td>
+            <td width="100" align="right">
+                <img src="{{ public_path('assets/img/misc/Cheddar Gothic Serif.png') }}" class="logo" alt="CJ COMP">
+            </td>
+        </tr>
+    </table>
 
-    <div class="page">
-        <table class="header-table">
+    <table class="summary section">
+        <tr>
+            <td class="order-heading">
+                <div class="eyebrow">Orden técnica</div>
+                <div class="order-number">#{{ $servicio->id }}</div>
+            </td>
+            <td class="order-heading" align="right">
+                <span class="status">{{ str_replace('_', ' ', $servicio->estado) }}</span>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" class="service-name">{{ $servicio->nombre_servicio }}</td>
+        </tr>
+        @if ($servicio->descripcion)
             <tr>
-                <td width="110">
-                    <img src="{{ $servicio->cliente->user->avatar_url }}" alt="Avatar" class="avatar ">
-                </td>
-                <td class="client-data">
-                    <span class="info-label" style="color:#0f172a">PROPIETARIO DEL EQUIPO</span>
-                    <h2>{{ $servicio->cliente->nombre }} {{ $servicio->cliente->apellido_paterno }}
-                        {{ $servicio->cliente->apellido_materno ?? '' }}</h2>
-                    <p><strong>CI/NIT:</strong> {{ $servicio->cliente->ci_nit ?? 'Sin Registro' }}
-                        <strong>Expedido:</strong>
-                        {{ $servicio->cliente->expedido ?? 'S/N (NIT)' }}</p>
-                    <p><strong>Ubicación:</strong> {{ $servicio->cliente->direccion?? 'No especificada' }}</p>
-                </td>
-                <td align="right">
-                    <img src="{{ public_path('assets/img/misc/Cheddar Gothic Serif.png') }}"
-                        class="logo-empresa " alt="CJ COMP">
+                <td colspan="2">
+                    <div class="description">
+                        <strong>Diagnóstico / observaciones</strong>
+                        <p>{{ $servicio->descripcion }}</p>
+                    </div>
                 </td>
             </tr>
-        </table>
-
-        <div class="card-dark">
-            <table width="100%">
-                <tr>
-                    <td>
-                        <span class="info-label">ORDEN TÉCNICA</span>
-                        <h1 style="margin: 0;" class="text-cyan">#{{ $servicio->id }}</h1>
-                    </td>
-                    <td align="right">
-                        <span class="badge-status">{{ $servicio->estado }}</span>
-                    </td>
-                </tr>
-            </table>
-
-            <div style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 20px; padding-top: 20px;">
-                <table width="100%">
+        @endif
+        <tr>
+            <td colspan="2" style="padding: 0;">
+                <table class="details">
                     <tr>
-                        <td width="50%">
-                            <span class="info-label">CONTACTO DIRECTO</span>
-                            <div class="info-value">
-                                <i class="fa fa-phone"></i> {{ $servicio->cliente->telefono }} <br>
-                                <i class="fa fa-envelope"></i> {{ $servicio->cliente->user->email }}
+                        @if (! auth()->check() || ! auth()->user()->hasRole('tecnico'))
+                            <td>
+                                <div class="label">Costo total</div>
+                                <div class="value cost">Bs {{ number_format((float) $servicio->costo_servicio, 2) }}</div>
+                            </td>
+                        @endif
+                        <td>
+                            <div class="label">Ingreso</div>
+                            <div class="value">{{ $servicio->fecha_agendada?->format('d/m/Y') ?? '-' }}</div>
+                        </td>
+                        <td>
+                            <div class="label">Entrega estimada</div>
+                            <div class="value">
+                                {{ $servicio->fecha_estimada_entrega?->format('d/m/Y') ?? 'No definida' }}
                             </div>
                         </td>
-                        <td width="50%">
-                            <span class="info-label">TIPO DE CLIENTE</span>
-                            <div class="info-value">
-                                {{ $servicio->cliente->tipo_cliente ?? 'Particular' }} <br>
-                                <small class="text-muted-custom">Registrado desde:
-                                    {{ $servicio->cliente->created_at->format('d/m/Y') }}</small>
+                        <td>
+                            <div class="label">Finalización</div>
+                            <div class="value">
+                                {{ $servicio->fecha_finalizacion?->format('d/m/Y H:i') ?? 'Pendiente' }}
                             </div>
                         </td>
                     </tr>
                 </table>
-            </div>
+            </td>
+        </tr>
+    </table>
 
-            <h3 style="margin-top: 25px; font-size: 22px; border-bottom: 1px solid #22d3ee; display: inline-block;">
-                {{ $servicio->nombre_servicio }}
-            </h3>
+    @php
+        $evidenciaImagenes = $evidenciaImagenes ?? [];
+        $evidenciasParaPdf = $servicio->evidencias->filter(
+            fn ($evidencia) => isset($evidenciaImagenes[$evidencia->id])
+        );
+    @endphp
 
-            <div class="description-box">
-                <strong>DIAGNÓSTICO / OBSERVACIONES:</strong><br>
-                {{ $servicio->descripcion }}
-            </div>
-
-            <table class="info-grid">
-                <tr>
-                    <td width="33%">
-                        <div class="info-label">COSTO TOTAL</div>
-                        <div class="info-value text-cyan" style="font-size: 22px; font-weight: bold;">Bs
-                            {{ number_format($servicio->costo_servicio, 2) }}</div>
-                    </td>
-                    <td width="33%">
-                        <div class="info-label">INGRESO</div>
-                        <div class="info-value">
-                            {{ \Carbon\Carbon::parse($servicio->fecha_agendada)->format('d/m/Y H:i') }}</div>
-                    </td>
-                    <td width="33%">
-                        <div class="info-label">ENTREGA FINAL</div>
-                        <div class="info-value">
-                            {{ $servicio->fecha_finalizacion ? \Carbon\Carbon::parse($servicio->fecha_finalizacion)->format('d/m/Y H:i') : 'Pendiente' }}
-                        </div>
-                    </td>
-                </tr>
+    @if ($evidenciasParaPdf->isNotEmpty())
+        <section>
+            <h2 class="evidence-heading">Evidencias de trabajo</h2>
+            <table class="evidence-table">
+                @foreach ($evidenciasParaPdf->chunk(2) as $chunk)
+                    <tr class="evidence-row">
+                        @foreach ($chunk as $evidencia)
+                            <td class="evidence-card">
+                                <img
+                                    src="{{ $evidenciaImagenes[$evidencia->id] }}"
+                                    class="evidence-image"
+                                    alt="Evidencia del servicio"
+                                >
+                                <div class="evidence-description">
+                                    <strong>{{ $evidencia->created_at?->format('d/m/Y H:i') ?? '' }}</strong>
+                                    · {{ $evidencia->descripcion_progreso ?? 'Sin descripción' }}
+                                </div>
+                            </td>
+                        @endforeach
+                        @if ($chunk->count() === 1)
+                            <td class="evidence-card"></td>
+                        @endif
+                    </tr>
+                @endforeach
             </table>
-        </div>
-    </div>
-
-    <div class="page-break"></div>
-
-    <div class="page">
-        <h3 style="color: #0f172a; border-left: 4px solid #06b6d4; padding-left: 10px;">Evidencias de Trabajo</h3>
-
-        @php $chunks = $servicio->evidencias->chunk(2); @endphp
-
-        <table width="100%" style="border-collapse: separate; border-spacing: 10px;">
-            @foreach ($chunks as $chunk)
-                <tr>
-                    @foreach ($chunk as $e)
-                        <td class="evidence-card">
-                            <img src="{{ public_path('storage/evidencias/' . $e->archivo_ruta) }}"
-                                class="img-evidence">
-                            <div class="evidence-desc">
-                                <strong>{{ $e->created_at->format('d/m/Y H:i') }}</strong><br>
-                                {{ $e->descripcion_progreso ?? 'Sin descripción' }}
-                            </div>
-                        </td>
-                    @endforeach
-                    @if ($chunk->count() == 1)
-                        <td width="50%"></td>
-                    @endif
-                </tr>
-            @endforeach
-        </table>
-    </div>
-
+        </section>
+    @endif
 </body>
 
 </html>

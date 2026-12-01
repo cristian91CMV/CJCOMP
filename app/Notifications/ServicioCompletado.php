@@ -69,13 +69,15 @@ class ServicioCompletado extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        $mensaje = '';
-
-        if ($this->estado === 'completado') {
-            $mensaje = 'Tu servicio ha sido completado. Ya puedes pasar a recoger tu equipo a la galería.';
-        } elseif ($this->estado === 'en_progreso') {
-            $mensaje = 'Tu servicio está EN PROGRESO.';
-        }
+        $estadoTexto = str_replace('_', ' ', ucfirst($this->estado));
+        $mensaje = match ($this->estado) {
+            'completado' => 'Tu servicio ha sido completado. Ya puedes pasar a recoger tu equipo a la galería.',
+            'finalizado' => 'Tu servicio ha sido finalizado.',
+            'en_progreso' => 'Tu servicio está en progreso.',
+            'iniciado' => 'Tu servicio fue iniciado.',
+            'pendiente' => 'Tu servicio está pendiente.',
+            default => "El estado de tu servicio cambió a {$estadoTexto}.",
+        };
 
         return [
             'mensaje' => $mensaje,

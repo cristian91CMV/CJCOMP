@@ -18,14 +18,16 @@ class VerificationController extends Controller
     |
     */
 
-    use VerifiesEmails;
+    use VerifiesEmails {
+        verify as protected verifySignedEmail;
+    }
 
     /**
      * Where to redirect users after verification.
      *
      * @var string
      */
-    protected $redirectTo = '/home';
+    protected $redirectTo = '/';
 
     /**
      * Create a new controller instance.
@@ -37,5 +39,23 @@ class VerificationController extends Controller
         $this->middleware('auth');
         $this->middleware('signed')->only('verify');
         $this->middleware('throttle:6,1')->only('verify', 'resend');
+    }
+
+    public function verify(\Illuminate\Http\Request $request)
+    {
+        $sameUser = hash_equals(
+            (string) $request->route('id'),
+            (string) $request->user()->getKey()
+        );
+        $sameEmail = hash_equals(
+            (string) $request->route('hash'),
+            sha1($request->user()->getEmailForVerification())
+        );
+
+        if (! $sameUser || ! $sameEmail) {
+            return response()->view('auth.verification-account-mismatch', [], 403);
+        }
+
+        return $this->verifySignedEmail($request);
     }
 }

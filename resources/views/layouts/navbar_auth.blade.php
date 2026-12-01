@@ -17,7 +17,7 @@
             <a href="{{ $urlInicio }}" class="navbar-brand d-flex align-items-center flex-shrink-0">
                 <div class="bg-info rounded-circle d-flex align-items-center justify-content-center"
                     style="width:35px; height:35px; min-width: 35px;">
-                    <img src="{{ asset('assets/img/misc/Cheddar Gothic Serif.png') }}" alt="CJ COMP"
+                    <img src="{{ asset('assets/img/misc/cjcomp-mark.webp') }}" alt="CJ COMP"
                         class="img-fluid rounded-circle">
                 </div>
                 <span class="ml-2 font-weight-bold text-white d-sm-none d-md-inline">CJ COMP</span>

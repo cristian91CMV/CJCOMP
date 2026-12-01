@@ -46,7 +46,7 @@
 
                     <div class="card-body p-5">
 
-                        <form method="POST" action="{{ route('admin.clientes.update', $cliente->id) }}"
+                        <form method="POST" action="{{ route('admin.clientes.update', $cliente->id) }}" data-disable-on-submit
                             enctype="multipart/form-data">
 
                             @csrf
@@ -78,7 +78,20 @@
                                     <div class="form-group">
                                         <label>Nombre de Usuario</label>
                                         <input type="text" name="usuario" class="form-control"
-                                            value="{{ old('usuario', $cliente->cliente->usuario ?? $cliente->name) }}">
+                                            value="{{ old('usuario', $cliente->username) }}" required>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6 form-group">
+                                            <label>Razón social para facturación</label>
+                                            <input type="text" name="razon_social" class="form-control"
+                                                value="{{ old('razon_social', $cliente->cliente->datosFiscales?->razon_social) }}">
+                                        </div>
+                                        <div class="col-md-6 form-group">
+                                            <label>NIT para facturación</label>
+                                            <input type="text" name="nit" class="form-control"
+                                                value="{{ old('nit', $cliente->cliente->datosFiscales?->nit) }}">
+                                        </div>
                                     </div>
 
                                     <div class="form-group">
@@ -89,13 +102,13 @@
 
                                     <div class="form-group">
                                         <label>Nueva contraseña</label>
-                                        <input type="password" name="password" class="form-control">
+                                        <x-password-input name="password" autocomplete="new-password" />
                                         <small class="text-muted">Opcional</small>
                                     </div>
 
                                     <div class="form-group">
                                         <label>Confirmar contraseña</label>
-                                        <input type="password" name="password_confirmation" class="form-control">
+                                        <x-password-input name="password_confirmation" autocomplete="new-password" />
                                     </div>
 
                                     <hr>
@@ -124,7 +137,7 @@
                                     </div>
 
                                     <div class="form-group">
-                                        <label>CI / NIT</label>
+                                        <label>Documento personal (CI)</label>
                                         <input type="text" name="ci_nit" class="form-control"
                                             value="{{ old('ci_nit', $cliente->cliente->ci_nit) }}">
                                     </div>
@@ -132,7 +145,7 @@
                                     <div class="form-group">
                                         <label>Expedido</label>
                                         <select name="expedido" class="form-control">
-                                            <option value="">N/A (NIT)</option>
+                                            <option value="">Sin departamento</option>
                                             <option value="LP" {{ old('expedido', $cliente->cliente->expedido) == 'LP' ? 'selected' : '' }}>La Paz</option>
                                             <option value="SC" {{ old('expedido', $cliente->cliente->expedido) == 'SC' ? 'selected' : '' }}>Santa Cruz</option>
                                             <option value="CB" {{ old('expedido', $cliente->cliente->expedido) == 'CB' ? 'selected' : '' }}>Cochabamba</option>
@@ -194,5 +207,4 @@
             reader.readAsDataURL(e.target.files[0]);
         }
     </script>
-    <script src="{{ asset('assets/js/cliente/cliente.js') }}"></script>
 @endsection

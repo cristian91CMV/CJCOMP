@@ -7,14 +7,14 @@
 
     <div class="w-100" data-aos="fade-up">
 
-        <form id="registro-clientes" method="POST" action="{{ route('register') }}" enctype="multipart/form-data">
+        <form id="registro-clientes" method="POST" action="{{ route('register') }}" enctype="multipart/form-data" data-disable-on-submit>
             @csrf
 
             <div class="row">
                 <div class="col-12 mb-3">
                     <label class="text-muted small">Nombre de Usuario</label>
                     <input type="text" class="form-control @error('usuario') is-invalid @enderror" name="usuario"
-                        value="{{ old('usuario') }}" required>
+                        value="{{ old('usuario') }}" maxlength="255" required>
                     @error('usuario')
                         <span class="invalid-feedback d-block">{{ $message }}</span>
                     @enderror
@@ -43,7 +43,7 @@
 
             <div class="row">
                 <div class="col-12 col-sm-7 form-group mb-3">
-                    <label class="text-muted small">CI / NIT</label>
+                    <label class="text-muted small">Documento personal (CI)</label>
                     <input type="text" class="form-control @error('ci_nit') is-invalid @enderror" name="ci_nit"
                         value="{{ old('ci_nit') }}" placeholder="Ej: 10093983">
                     @error('ci_nit')
@@ -54,7 +54,7 @@
                 <div class="col-12 col-sm-5 form-group mb-3">
                     <label class="text-muted small">Expedido</label>
                     <select name="expedido" class="form-control @error('expedido') is-invalid @enderror">
-                        <option value="">N/A (NIT)</option>
+                        <option value="">Sin departamento</option>
                         <option value="LP" {{ old('expedido') == 'LP' ? 'selected' : '' }}>La Paz</option>
                         <option value="SC" {{ old('expedido') == 'SC' ? 'selected' : '' }}>Santa Cruz</option>
                         <option value="CB" {{ old('expedido') == 'CB' ? 'selected' : '' }}>Cochabamba</option>
@@ -79,6 +79,23 @@
                     @enderror
                 </div>
 
+                <div class="col-12 col-sm-6 form-group mb-3">
+                    <label class="text-muted small">Razón social para facturación (opcional)</label>
+                    <input type="text" class="form-control @error('razon_social') is-invalid @enderror"
+                        name="razon_social" value="{{ old('razon_social') }}">
+                    @error('razon_social')
+                        <span class="invalid-feedback d-block">{{ $message }}</span>
+                    @enderror
+                </div>
+                <div class="col-12 col-sm-6 form-group mb-3">
+                    <label class="text-muted small">NIT para facturación (opcional)</label>
+                    <input type="text" class="form-control @error('nit') is-invalid @enderror" name="nit"
+                        value="{{ old('nit') }}">
+                    @error('nit')
+                        <span class="invalid-feedback d-block">{{ $message }}</span>
+                    @enderror
+                </div>
+
                 <div class="col-12 col-sm-5 form-group mb-3">
                     <label class="text-muted small">Teléfono</label>
                     <input type="text" class="form-control" name="telefono" value="{{ old('telefono') }}">
@@ -94,8 +111,8 @@
             <div class="row">
                 <div class="col-12 col-sm-6 form-group mb-3">
                     <label class="text-muted small">Contraseña</label>
-                    <input type="password" class="form-control @error('password') is-invalid @enderror" name="password"
-                        required>
+                    <x-password-input class="@error('password') is-invalid @enderror" name="password"
+                        required autocomplete="new-password" />
                     @error('password')
                         <span class="invalid-feedback d-block">{{ $message }}</span>
                     @enderror
@@ -103,7 +120,7 @@
 
                 <div class="col-12 col-sm-6 form-group mb-4">
                     <label class="text-muted small">Confirmar Contraseña</label>
-                    <input type="password" class="form-control" name="password_confirmation" required>
+                    <x-password-input name="password_confirmation" required autocomplete="new-password" />
                 </div>
                 <div class="col-12 form-group">
                     <label class="text-muted small">Agregar Imagen</label>

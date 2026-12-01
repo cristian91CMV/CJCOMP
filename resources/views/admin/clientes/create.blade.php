@@ -1,10 +1,18 @@
 @extends('layouts.base')
 @section('contenido')
     @include('layouts.estilo')
+    @php
+        $isTechnician = $isTechnician ?? false;
+        $context = $context ?? null;
+        $formAction = $isTechnician ? route('tecnico.clientes.store') : route('admin.clientes.store');
+    @endphp
 
     <div class="hero-custom">
         <div class="container text-center">
             <h1 class="hero-title">NUEVO <span class="text-cyan">CLIENTE</span></h1>
+            @if ($isTechnician)
+                <p class="lead text-white mt-3">Se generará una contraseña temporal para que el cliente pueda ingresar al sitio.</p>
+            @endif
         </div>
     </div>
 
@@ -19,19 +27,48 @@
                 </div>
             </div>
             <div class="card-body p-5">
-                <form action="{{ route('admin.clientes.store') }}" method="POST" enctype="multipart/form-data">
+                @if (session('generated_credentials'))
+                    <div class="alert alert-warning" role="alert">
+                        <strong>Credenciales temporales del cliente</strong>
+                        <div>Correo: <code>{{ session('generated_credentials.email') }}</code></div>
+                        <div>Contraseña: <code>{{ session('generated_credentials.password') }}</code></div>
+                        <small>Entrégalas al cliente ahora; no se volverán a mostrar.</small>
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="alert alert-danger" role="alert">
+                        <ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                    </div>
+                @endif
+
+                <form action="{{ $formAction }}" method="POST" enctype="multipart/form-data" data-disable-on-submit>
                     @csrf
+                    @if ($isTechnician)
+                        <input type="hidden" name="context" value="{{ $context }}">
+                    @endif
                     <h5 class="text-dark mb-3">Datos de Acceso</h5>
                     <div class="row">
                         <div class="col-12 col-md-6">
                             <div class="form-group">
                                 <label class="font-weight-bold">
-                                    <i class="bi bi-person text-info mr-1"></i>Nombre de Usuario *
+                                    <i class="bi bi-person text-info mr-1"></i>Nombre de cuenta *
                                 </label>
                                 <input type="text" name="name" class="form-control" required
                                     value="{{ old('name') }}">
                             </div>
                         </div>
+                        @unless ($isTechnician)
+                        <div class="col-12 col-md-6">
+                            <div class="form-group">
+                                <label class="font-weight-bold">
+                                    <i class="bi bi-person-badge text-info mr-1"></i>Nombre de Usuario *
+                                </label>
+                                <input type="text" name="usuario" class="form-control" required
+                                    value="{{ old('usuario') }}">
+                            </div>
+                        </div>
+                        @endunless
                         <div class="col-12 col-md-6">
                             <div class="form-group">
                                 <label class="font-weight-bold">
@@ -42,26 +79,26 @@
                             </div>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-12 col-md-6">
-                            <div class="form-group">
-                                <label class="font-weight-bold">
-                                    <i class="bi bi-key text-info mr-1"></i>Contraseña *
-                                </label>
-                                <input type="password" name="password" class="form-control" required
-                                    value="{{ old('password') }}">
+                    @unless ($isTechnician)
+                        <div class="row">
+                            <div class="col-12 col-md-6">
+                                <div class="form-group">
+                                    <label class="font-weight-bold">
+                                        <i class="bi bi-key text-info mr-1"></i>Contraseña *
+                                    </label>
+                                    <x-password-input name="password" required autocomplete="new-password" />
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="form-group">
+                                    <label class="font-weight-bold">
+                                        <i class="bi bi-key-fill text-info mr-1"></i>Confirmar Contraseña *
+                                    </label>
+                                    <x-password-input name="password_confirmation" required autocomplete="new-password" />
+                                </div>
                             </div>
                         </div>
-                        <div class="col-12 col-md-6">
-                            <div class="form-group">
-                                <label class="font-weight-bold">
-                                    <i class="bi bi-key-fill text-info mr-1"></i>Confirmar Contraseña *
-                                </label>
-                                <input type="password" name="password_confirmation" class="form-control" required
-                                    value="{{ old('password_confirmation') }}">
-                            </div>
-                        </div>
-                    </div>
+                        @endunless
 
                     <hr class="my-4">
 
@@ -90,7 +127,7 @@
                         </div>
                         <div class="col-12 col-md-4">
                             <div class="form-group">
-                                <label class="font-weight-bold">CI / NIT *</label>
+                                <label class="font-weight-bold">Documento personal (CI)</label>
                                 <input type="text" name="ci_nit" class="form-control" value="{{ old('ci_nit') }}">
                             </div>
                         </div>
@@ -98,7 +135,7 @@
                             <div class="form-group">
                                 <label class="font-weight-bold">Expedido</label>
                                 <select name="expedido" class="form-control">
-                                    <option value="">N/A (NIT)</option>
+                                    <option value="">Sin departamento</option>
                                     <option value="LP" {{ old('expedido') == 'LP' ? 'selected' : '' }}>La Paz</option>
                                     <option value="SC" {{ old('expedido') == 'SC' ? 'selected' : '' }}>Santa Cruz
                                     </option>
@@ -115,6 +152,18 @@
                             </div>
                         </div>
 
+                    </div>
+
+                    <h5 class="text-dark mb-3">Datos fiscales (opcionales)</h5>
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>Razón social</label>
+                            <input type="text" name="razon_social" class="form-control" value="{{ old('razon_social') }}">
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>NIT</label>
+                            <input type="text" name="nit" class="form-control" value="{{ old('nit') }}">
+                        </div>
                     </div>
 
                     <div class="row">
@@ -136,6 +185,7 @@
                                     value="{{ old('direccion') }}">
                             </div>
                         </div>
+                        @unless ($isTechnician)
                         <div class="col-12 col-md-6">
                             <label class="font-weight-bold">Agregar Imagen: </label>
                             <input type="file" class="form-control" name="imagen" id="imagen"
@@ -143,6 +193,7 @@
                             <label class="font-weight-bold">Vista Previa de la imagen: </label><br>
                             <img id="preview-imagen" class="img-fluid mt-2 d-none" style="max-height:100px;">
                         </div>
+                        @endunless
                     </div>
             </div>
 
@@ -150,7 +201,7 @@
             <hr class="my-4">
 
             <div class="text-right">
-                <a href="{{ route('admin.clientes.index') }}" class="btn btn-outline-secondary rounded-pill px-4 mr-2">
+                <a href="{{ $isTechnician ? ($context === 'servicio' ? route('tecnico.servicios.create') : route('tecnico.ventas.create')) : route('admin.clientes.index') }}" class="btn btn-outline-secondary rounded-pill px-4 mr-2">
                     Cancelar
                 </a>
                 <button type="submit" class="btn btn-info text-white rounded-pill px-5 shadow-sm font-weight-bold">
@@ -161,7 +212,4 @@
         </div>
         </div>
     </section>
-@endsection
-@section('js')
-    <script src="{{ asset('assets/js/cliente/cliente.js') }}"></script>
 @endsection

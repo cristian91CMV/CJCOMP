@@ -67,9 +67,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        const datosVentas = {!! json_encode($ventasProductos) !!};
-        const datosServicios = {!! json_encode($serviciosData) !!};
-        const datosClientes = {!! json_encode($clientesData) !!};
+        const datosVentas = {!! json_encode($ventasProductos, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
+        const datosServicios = {!! json_encode($serviciosData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
+        const datosClientes = {!! json_encode($clientesData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
 
         console.log('Datos Ventas:', datosVentas);
         console.log('Datos Servicios:', datosServicios);
